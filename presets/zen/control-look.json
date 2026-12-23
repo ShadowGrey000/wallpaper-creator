@@ -1,0 +1,16 @@
+{
+  "resonant_widget_edit_mode": false,
+  "resonant_reduced_motion": false,
+  "resonant_pomodoro_enabled": true,
+  "resonant_pomodoro_anchor": "center",
+  "resonant_pomodoro_scale": 100,
+  "resonant_pomodoro_work": 25,
+  "resonant_pomodoro_short": 5,
+  "resonant_pomodoro_long": 15,
+  "resonant_pomodoro_cycles": 4,
+  "resonant_recipe_art_mix": 0.7,
+  "resonant_recipe_base": "0.9529411765 0.9411764706 0.9058823529",
+  "resonant_recipe_accent": "0.5725490196 0.4862745098 0.3882352941",
+  "resonant_recipe_light": "0.2705882353 0.3882352941 0.2941176471",
+  "resonant_zen_leaves": true
+}

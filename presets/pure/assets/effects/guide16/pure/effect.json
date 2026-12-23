@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_pure",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/pure.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/pure.json",
+    "shaders/guide16/pure.vert",
+    "shaders/guide16/pure.frag"
+  ]
+}

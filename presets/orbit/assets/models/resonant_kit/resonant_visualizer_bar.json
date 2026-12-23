@@ -1,0 +1,6 @@
+{
+	"width": 64,
+	"height": 64,
+	"material": "materials/resonant_kit/resonant_visualizer_bar.json",
+	"nopadding": true
+}

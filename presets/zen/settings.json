@@ -1,0 +1,411 @@
+{
+  "assets": [
+    "effects/guide16/zen/effect.json",
+    "materials/guide16/zen.json",
+    "previews/recipe.png",
+    "shaders/guide16/zen.frag",
+    "shaders/guide16/zen.vert"
+  ],
+  "baseCanvas": {
+    "height": 1440,
+    "width": 2560
+  },
+  "layers": [
+    {
+      "id": 1000,
+      "name": "Recipe artwork",
+      "image": "models/util/fullscreenlayer.json",
+      "parallaxDepth": "0 0",
+      "visible": true,
+      "effects": [
+        {
+          "id": 1001,
+          "file": "effects/guide16/zen/effect.json",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "artmix": {
+                  "user": "resonant_recipe_art_mix",
+                  "value": 0.7
+                },
+                "base": {
+                  "user": "resonant_recipe_base",
+                  "value": "0.9529411765 0.9411764706 0.9058823529"
+                },
+                "view": {
+                  "script": "'use strict';\nexport function update() {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const fill = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / fill);\n    const h = Math.min(canvas.y, screen.y / fill);\n    const short = Math.min(w, h);\n    return short > 0 ? new Vec4(w / canvas.x, h / canvas.y, w / short, h / short)\n        : new Vec4(1, 1, 1, 1);\n}\n",
+                  "value": "1 1 1 1"
+                },
+                "accent": {
+                  "user": "resonant_recipe_accent",
+                  "value": "0.5725490196 0.4862745098 0.3882352941"
+                },
+                "light": {
+                  "user": "resonant_recipe_light",
+                  "value": "0.2705882353 0.3882352941 0.2941176471"
+                },
+                "leaves": {
+                  "script": "'use strict';\nexport function update() { return engine.userProperties.resonant_zen_leaves && !(shared.resonantPomodoro && shared.resonantPomodoro.phase === 'work' && shared.resonantPomodoro.status !== 'ready') ? 1 : 0; }\n",
+                  "value": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1002,
+      "name": "Zen breathing indicator",
+      "origin": "1280 720 0",
+      "angles": "0 0 0",
+      "scale": "1 1 1",
+      "parallaxDepth": "0 0",
+      "disablepropagation": false,
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "pointsize": 7,
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_light",
+        "value": "0.2705882353 0.3882352941 0.2941176471"
+      },
+      "limitwidth": false,
+      "maxwidth": 28,
+      "limitrows": false,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "size": "28 28",
+      "padding": "0 0",
+      "spacing": "0 0",
+      "visible": {
+        "script": "const widgetId = \"pomodoro\";\nconst widgetWidth = 420;\nconst widgetHeight = 150;\nconst widgetX = -235;\nconst widgetY = 38;\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 960, h / 540) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nlet lastLayout;\nexport function update() {\n    const visible = widgetAllowed(widgetId);\n    if (visible) {\n        const c = engine.canvasSize, s = engine.screenResolution;\n        const key = [c.x, c.y, s.x, s.y, clockProperty(widgetId + '_anchor', 'center'),\n            clockProperty(widgetId + '_scale', 100)].join();\n        if (key !== lastLayout) {\n            lastLayout = key;\n            widgetPlace(widgetId, widgetWidth, widgetHeight, widgetX, widgetY);\n        }\n    }\n    return visible && (widgetId !== 'local_events' || Boolean(shared.resonantCalendarSelection));\n}\n",
+        "value": true
+      },
+      "text": "●",
+      "anchor": "none",
+      "alpha": {
+        "script": "'use strict';\nexport function update() { return engine.userProperties.resonant_reduced_motion ? 1 : 0.68 + 0.32 * Math.sin(engine.runtime * Math.PI / 4); }\n",
+        "value": 1
+      }
+    },
+    {
+      "id": 251,
+      "name": "Pomodoro readout",
+      "origin": "1280 720 0",
+      "angles": "0 0 0",
+      "scale": "1 1 1",
+      "parallaxDepth": "0 0",
+      "disablepropagation": false,
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "pointsize": 9,
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_light",
+        "value": "0.2705882353 0.3882352941 0.2941176471"
+      },
+      "limitwidth": false,
+      "maxwidth": 420,
+      "limitrows": false,
+      "maxrows": 3,
+      "limituseellipsis": false,
+      "size": "420 150",
+      "padding": "0 0",
+      "spacing": "0 0",
+      "visible": {
+        "script": "const widgetId = \"pomodoro\";\nconst widgetWidth = 420;\nconst widgetHeight = 150;\nconst widgetX = 0;\nconst widgetY = 38;\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 960, h / 540) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nlet lastLayout;\nexport function update() {\n    const visible = widgetAllowed(widgetId);\n    if (visible) {\n        const c = engine.canvasSize, s = engine.screenResolution;\n        const key = [c.x, c.y, s.x, s.y, clockProperty(widgetId + '_anchor', 'center'),\n            clockProperty(widgetId + '_scale', 100)].join();\n        if (key !== lastLayout) {\n            lastLayout = key;\n            widgetPlace(widgetId, widgetWidth, widgetHeight, widgetX, widgetY);\n        }\n    }\n    return visible && (widgetId !== 'local_events' || Boolean(shared.resonantCalendarSelection));\n}\n",
+        "value": true
+      },
+      "text": {
+        "script": "'use strict';\nconst action = \"\";\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 2560, h / 1440) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nfunction pomodoroDuration(phase) {\n    const defaults = {work: 25, short: 5, long: 15};\n    return Math.max(1, Math.min(180, clockProperty('pomodoro_' + phase, defaults[phase]))) * 60000;\n}\n\nfunction pomodoroState(now) {\n    const settings = ['work', 'short', 'long'].map(pomodoroDuration).concat(clockProperty('pomodoro_cycles', 4)).join();\n    let state = shared.resonantPomodoro;\n    if (!state || state.settings !== settings) {\n        state = {settings, phase: 'work', cycle: 0, completed: 0, deadline: null,\n            remaining: pomodoroDuration('work'), status: 'ready'};\n        shared.resonantPomodoro = state;\n    }\n    if (state.deadline !== null) {\n        state.remaining = Math.max(0, state.deadline - now);\n        if (state.remaining === 0) {\n            state.deadline = null;\n            state.status = 'complete';\n            state.completed++;\n            if (state.phase === 'work') state.cycle++;\n        }\n    }\n    return state;\n}\n\nfunction pomodoroNext(s) {\n    const cycles = Math.max(1, Math.round(clockProperty('pomodoro_cycles', 4)));\n    if (s.phase === 'work') {\n        s.phase = s.cycle >= cycles ? 'long' : 'short';\n    } else {\n        if (s.phase === 'long') s.cycle = 0;\n        s.phase = 'work';\n    }\n    s.status = 'ready';\n    s.deadline = null;\n    s.remaining = pomodoroDuration(s.phase);\n}\n\nfunction pomodoroClick(action, now) {\n    const s = pomodoroState(now);\n    if (action === 'reset') {\n        shared.resonantPomodoro = null;\n    } else if (action === 'skip') {\n        if (s.phase === 'work' && s.status !== 'complete') s.cycle++;\n        pomodoroNext(s);\n    } else if (s.status === 'complete') {\n        pomodoroNext(s);\n    } else if (s.deadline === null) {\n        s.deadline = now + s.remaining;\n        s.status = 'running';\n    } else {\n        s.deadline = null;\n        s.status = 'paused';\n    }\n}\n\nfunction pomodoroText(now, part) {\n    const s = pomodoroState(now);\n    if (part === 'primary') {\n        return {running: 'Pause', paused: 'Resume', complete: 'Next', ready: 'Start'}[s.status];\n    }\n    if (part === 'skip') return 'Skip';\n    if (part === 'reset') return 'Reset';\n    const name = {work: 'Work', short: 'Short break', long: 'Long break'}[s.phase];\n    return name + '  ' + widgetDuration(Math.ceil(s.remaining / 1000)) +\n        (s.status === 'complete' ? ' · Complete' : s.status === 'paused' ? ' · Paused' : '');\n}\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    return widgetAllowed('pomodoro') ? pomodoroText(Date.now(), action).replace(' · ', '\\n') : '';\n}\n\nexport function cursorClick() {\n    if (action && widgetAllowed('pomodoro') && !clockProperty('widget_edit_mode', false)) {\n        pomodoroClick(action, Date.now());\n    }\n}\n\n",
+        "value": "Work  25:00"
+      },
+      "anchor": "none"
+    },
+    {
+      "id": 252,
+      "name": "Pomodoro primary button",
+      "origin": "1280 720 0",
+      "angles": "0 0 0",
+      "scale": "1 1 1",
+      "parallaxDepth": "0 0",
+      "disablepropagation": false,
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "pointsize": 7,
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_base",
+        "value": "0.9529411765 0.9411764706 0.9058823529"
+      },
+      "limitwidth": false,
+      "maxwidth": 116,
+      "limitrows": false,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "size": "100 48",
+      "padding": "10 6",
+      "spacing": "0 0",
+      "visible": {
+        "script": "const widgetId = \"pomodoro\";\nconst widgetWidth = 420;\nconst widgetHeight = 150;\nconst widgetX = -120;\nconst widgetY = -28;\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 960, h / 540) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nlet lastLayout;\nexport function update() {\n    const visible = widgetAllowed(widgetId);\n    if (visible) {\n        const c = engine.canvasSize, s = engine.screenResolution;\n        const key = [c.x, c.y, s.x, s.y, clockProperty(widgetId + '_anchor', 'center'),\n            clockProperty(widgetId + '_scale', 100)].join();\n        if (key !== lastLayout) {\n            lastLayout = key;\n            widgetPlace(widgetId, widgetWidth, widgetHeight, widgetX, widgetY);\n        }\n    }\n    return visible && (widgetId !== 'local_events' || Boolean(shared.resonantCalendarSelection));\n}\n",
+        "value": true
+      },
+      "text": {
+        "script": "'use strict';\nconst action = \"primary\";\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 2560, h / 1440) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nfunction pomodoroDuration(phase) {\n    const defaults = {work: 25, short: 5, long: 15};\n    return Math.max(1, Math.min(180, clockProperty('pomodoro_' + phase, defaults[phase]))) * 60000;\n}\n\nfunction pomodoroState(now) {\n    const settings = ['work', 'short', 'long'].map(pomodoroDuration).concat(clockProperty('pomodoro_cycles', 4)).join();\n    let state = shared.resonantPomodoro;\n    if (!state || state.settings !== settings) {\n        state = {settings, phase: 'work', cycle: 0, completed: 0, deadline: null,\n            remaining: pomodoroDuration('work'), status: 'ready'};\n        shared.resonantPomodoro = state;\n    }\n    if (state.deadline !== null) {\n        state.remaining = Math.max(0, state.deadline - now);\n        if (state.remaining === 0) {\n            state.deadline = null;\n            state.status = 'complete';\n            state.completed++;\n            if (state.phase === 'work') state.cycle++;\n        }\n    }\n    return state;\n}\n\nfunction pomodoroNext(s) {\n    const cycles = Math.max(1, Math.round(clockProperty('pomodoro_cycles', 4)));\n    if (s.phase === 'work') {\n        s.phase = s.cycle >= cycles ? 'long' : 'short';\n    } else {\n        if (s.phase === 'long') s.cycle = 0;\n        s.phase = 'work';\n    }\n    s.status = 'ready';\n    s.deadline = null;\n    s.remaining = pomodoroDuration(s.phase);\n}\n\nfunction pomodoroClick(action, now) {\n    const s = pomodoroState(now);\n    if (action === 'reset') {\n        shared.resonantPomodoro = null;\n    } else if (action === 'skip') {\n        if (s.phase === 'work' && s.status !== 'complete') s.cycle++;\n        pomodoroNext(s);\n    } else if (s.status === 'complete') {\n        pomodoroNext(s);\n    } else if (s.deadline === null) {\n        s.deadline = now + s.remaining;\n        s.status = 'running';\n    } else {\n        s.deadline = null;\n        s.status = 'paused';\n    }\n}\n\nfunction pomodoroText(now, part) {\n    const s = pomodoroState(now);\n    if (part === 'primary') {\n        return {running: 'Pause', paused: 'Resume', complete: 'Next', ready: 'Start'}[s.status];\n    }\n    if (part === 'skip') return 'Skip';\n    if (part === 'reset') return 'Reset';\n    const name = {work: 'Work', short: 'Short break', long: 'Long break'}[s.phase];\n    return name + '  ' + widgetDuration(Math.ceil(s.remaining / 1000)) +\n        (s.status === 'complete' ? ' · Complete' : s.status === 'paused' ? ' · Paused' : '');\n}\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    return widgetAllowed('pomodoro') ? pomodoroText(Date.now(), action).replace(' · ', '\\n') : '';\n}\n\nexport function cursorClick() {\n    if (action && widgetAllowed('pomodoro') && !clockProperty('widget_edit_mode', false)) {\n        pomodoroClick(action, Date.now());\n    }\n}\n\n",
+        "value": "Start"
+      },
+      "opaquebackground": true,
+      "backgroundcolor": {
+        "user": "resonant_recipe_accent",
+        "value": "0.5725490196 0.4862745098 0.3882352941"
+      },
+      "backgroundbrightness": 1,
+      "anchor": "none"
+    },
+    {
+      "id": 253,
+      "name": "Pomodoro skip button",
+      "origin": "1280 720 0",
+      "angles": "0 0 0",
+      "scale": "1 1 1",
+      "parallaxDepth": "0 0",
+      "disablepropagation": false,
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "pointsize": 7,
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_base",
+        "value": "0.9529411765 0.9411764706 0.9058823529"
+      },
+      "limitwidth": false,
+      "maxwidth": 116,
+      "limitrows": false,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "size": "100 48",
+      "padding": "10 6",
+      "spacing": "0 0",
+      "visible": {
+        "script": "const widgetId = \"pomodoro\";\nconst widgetWidth = 420;\nconst widgetHeight = 150;\nconst widgetX = 0;\nconst widgetY = -28;\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 960, h / 540) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nlet lastLayout;\nexport function update() {\n    const visible = widgetAllowed(widgetId);\n    if (visible) {\n        const c = engine.canvasSize, s = engine.screenResolution;\n        const key = [c.x, c.y, s.x, s.y, clockProperty(widgetId + '_anchor', 'center'),\n            clockProperty(widgetId + '_scale', 100)].join();\n        if (key !== lastLayout) {\n            lastLayout = key;\n            widgetPlace(widgetId, widgetWidth, widgetHeight, widgetX, widgetY);\n        }\n    }\n    return visible && (widgetId !== 'local_events' || Boolean(shared.resonantCalendarSelection));\n}\n",
+        "value": true
+      },
+      "text": {
+        "script": "'use strict';\nconst action = \"skip\";\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 2560, h / 1440) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nfunction pomodoroDuration(phase) {\n    const defaults = {work: 25, short: 5, long: 15};\n    return Math.max(1, Math.min(180, clockProperty('pomodoro_' + phase, defaults[phase]))) * 60000;\n}\n\nfunction pomodoroState(now) {\n    const settings = ['work', 'short', 'long'].map(pomodoroDuration).concat(clockProperty('pomodoro_cycles', 4)).join();\n    let state = shared.resonantPomodoro;\n    if (!state || state.settings !== settings) {\n        state = {settings, phase: 'work', cycle: 0, completed: 0, deadline: null,\n            remaining: pomodoroDuration('work'), status: 'ready'};\n        shared.resonantPomodoro = state;\n    }\n    if (state.deadline !== null) {\n        state.remaining = Math.max(0, state.deadline - now);\n        if (state.remaining === 0) {\n            state.deadline = null;\n            state.status = 'complete';\n            state.completed++;\n            if (state.phase === 'work') state.cycle++;\n        }\n    }\n    return state;\n}\n\nfunction pomodoroNext(s) {\n    const cycles = Math.max(1, Math.round(clockProperty('pomodoro_cycles', 4)));\n    if (s.phase === 'work') {\n        s.phase = s.cycle >= cycles ? 'long' : 'short';\n    } else {\n        if (s.phase === 'long') s.cycle = 0;\n        s.phase = 'work';\n    }\n    s.status = 'ready';\n    s.deadline = null;\n    s.remaining = pomodoroDuration(s.phase);\n}\n\nfunction pomodoroClick(action, now) {\n    const s = pomodoroState(now);\n    if (action === 'reset') {\n        shared.resonantPomodoro = null;\n    } else if (action === 'skip') {\n        if (s.phase === 'work' && s.status !== 'complete') s.cycle++;\n        pomodoroNext(s);\n    } else if (s.status === 'complete') {\n        pomodoroNext(s);\n    } else if (s.deadline === null) {\n        s.deadline = now + s.remaining;\n        s.status = 'running';\n    } else {\n        s.deadline = null;\n        s.status = 'paused';\n    }\n}\n\nfunction pomodoroText(now, part) {\n    const s = pomodoroState(now);\n    if (part === 'primary') {\n        return {running: 'Pause', paused: 'Resume', complete: 'Next', ready: 'Start'}[s.status];\n    }\n    if (part === 'skip') return 'Skip';\n    if (part === 'reset') return 'Reset';\n    const name = {work: 'Work', short: 'Short break', long: 'Long break'}[s.phase];\n    return name + '  ' + widgetDuration(Math.ceil(s.remaining / 1000)) +\n        (s.status === 'complete' ? ' · Complete' : s.status === 'paused' ? ' · Paused' : '');\n}\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    return widgetAllowed('pomodoro') ? pomodoroText(Date.now(), action).replace(' · ', '\\n') : '';\n}\n\nexport function cursorClick() {\n    if (action && widgetAllowed('pomodoro') && !clockProperty('widget_edit_mode', false)) {\n        pomodoroClick(action, Date.now());\n    }\n}\n\n",
+        "value": "Skip"
+      },
+      "opaquebackground": true,
+      "backgroundcolor": {
+        "user": "resonant_recipe_accent",
+        "value": "0.5725490196 0.4862745098 0.3882352941"
+      },
+      "backgroundbrightness": 1,
+      "anchor": "none"
+    },
+    {
+      "id": 254,
+      "name": "Pomodoro reset button",
+      "origin": "1280 720 0",
+      "angles": "0 0 0",
+      "scale": "1 1 1",
+      "parallaxDepth": "0 0",
+      "disablepropagation": false,
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "pointsize": 7,
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_base",
+        "value": "0.9529411765 0.9411764706 0.9058823529"
+      },
+      "limitwidth": false,
+      "maxwidth": 116,
+      "limitrows": false,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "size": "100 48",
+      "padding": "10 6",
+      "spacing": "0 0",
+      "visible": {
+        "script": "const widgetId = \"pomodoro\";\nconst widgetWidth = 420;\nconst widgetHeight = 150;\nconst widgetX = 120;\nconst widgetY = -28;\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 960, h / 540) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nlet lastLayout;\nexport function update() {\n    const visible = widgetAllowed(widgetId);\n    if (visible) {\n        const c = engine.canvasSize, s = engine.screenResolution;\n        const key = [c.x, c.y, s.x, s.y, clockProperty(widgetId + '_anchor', 'center'),\n            clockProperty(widgetId + '_scale', 100)].join();\n        if (key !== lastLayout) {\n            lastLayout = key;\n            widgetPlace(widgetId, widgetWidth, widgetHeight, widgetX, widgetY);\n        }\n    }\n    return visible && (widgetId !== 'local_events' || Boolean(shared.resonantCalendarSelection));\n}\n",
+        "value": true
+      },
+      "text": {
+        "script": "'use strict';\nconst action = \"reset\";\nfunction clockNow() {\n    const current = shared.resonantKitTimeSource;\n    if (current && current.frame === engine.runtime) return current;\n    const date = new Date();\n    const sample = {\n        frame: engine.runtime, nowMs: date.getTime(), hours: date.getHours(),\n        minutes: date.getMinutes(), seconds: date.getSeconds(), date,\n        stopwatchStartedAt: shared.resonantKitStopwatchStartedAt ?? null\n    };\n    shared.resonantKitTimeSource = sample;\n    return sample;\n}\n\nfunction clockProperty(key, fallback) {\n    return engine.userProperties['resonant_' + key] ?? fallback;\n}\n\nfunction widgetAllowed(id) {\n    return clockProperty(id + '_enabled', false) &&\n        !(shared.resonantDynamic && shared.resonantDynamic.hidden);\n}\n\nfunction widgetPlace(id, width, height, dx = 0, dy = 0) {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const zoom = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / zoom);\n    const h = Math.min(canvas.y, screen.y / zoom);\n    const scale = Math.min(w / (width + 32), h / (height + 32),\n        Math.min(w / 2560, h / 1440) * clockProperty(id + '_scale', 100) / 100);\n    const anchor = clockProperty(id + '_anchor', 'center');\n    const x = anchor.includes('left') ? -(w - width * scale) / 2 + 16 * scale :\n        anchor.includes('right') ? (w - width * scale) / 2 - 16 * scale : 0;\n    const y = anchor.includes('top') ? (h - height * scale) / 2 - 16 * scale :\n        anchor.includes('bottom') ? -(h - height * scale) / 2 + 16 * scale : 0;\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    thisLayer.origin = new Vec3(canvas.x / 2 + x + dx * scale, canvas.y / 2 + y + dy * scale, 0);\n}\n\nfunction clockPad(n) {\n    return String(n).padStart(2, '0');\n}\n\nfunction widgetTime(hour, minute, second) {\n    const full = clockProperty('clock_24h', true);\n    const time = (full ? clockPad(hour) : String(hour % 12 || 12)) + ':' + clockPad(minute) +\n        (clockProperty('clock_seconds', false) ? ':' + clockPad(second) : '');\n    if (clockProperty('clock_digits', 'western') === 'arabic') {\n        return '\\u202d' + time.replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) + '\\u202c' +\n            (full ? '' : hour < 12 ? ' ص' : ' م');\n    }\n    return time + (full ? '' : hour < 12 ? ' AM' : ' PM');\n}\n\nfunction widgetDuration(seconds) {\n    return clockPad(Math.floor(seconds / 60)) + ':' + clockPad(seconds % 60);\n}\n\nfunction clockFractions(sample, smooth, full) {\n    const seconds = sample.seconds + (smooth ? sample.nowMs % 1000 / 1000 : 0);\n    return [\n        (sample.hours % (full ? 24 : 12) + sample.minutes / 60) / (full ? 24 : 12),\n        (sample.minutes + (smooth ? seconds / 60 : 0)) / 60,\n        seconds / 60\n    ];\n}\n\nfunction progressFractions(date) {\n    const y = date.getFullYear(), m = date.getMonth(), d = date.getDate();\n    const fraction = (start, end) => Math.max(0, Math.min(1, (date - start) / (end - start)));\n    return [fraction(new Date(y, m, d), new Date(y, m, d + 1)),\n        fraction(new Date(y, 0, 1), new Date(y + 1, 0, 1))];\n}\nfunction pomodoroDuration(phase) {\n    const defaults = {work: 25, short: 5, long: 15};\n    return Math.max(1, Math.min(180, clockProperty('pomodoro_' + phase, defaults[phase]))) * 60000;\n}\n\nfunction pomodoroState(now) {\n    const settings = ['work', 'short', 'long'].map(pomodoroDuration).concat(clockProperty('pomodoro_cycles', 4)).join();\n    let state = shared.resonantPomodoro;\n    if (!state || state.settings !== settings) {\n        state = {settings, phase: 'work', cycle: 0, completed: 0, deadline: null,\n            remaining: pomodoroDuration('work'), status: 'ready'};\n        shared.resonantPomodoro = state;\n    }\n    if (state.deadline !== null) {\n        state.remaining = Math.max(0, state.deadline - now);\n        if (state.remaining === 0) {\n            state.deadline = null;\n            state.status = 'complete';\n            state.completed++;\n            if (state.phase === 'work') state.cycle++;\n        }\n    }\n    return state;\n}\n\nfunction pomodoroNext(s) {\n    const cycles = Math.max(1, Math.round(clockProperty('pomodoro_cycles', 4)));\n    if (s.phase === 'work') {\n        s.phase = s.cycle >= cycles ? 'long' : 'short';\n    } else {\n        if (s.phase === 'long') s.cycle = 0;\n        s.phase = 'work';\n    }\n    s.status = 'ready';\n    s.deadline = null;\n    s.remaining = pomodoroDuration(s.phase);\n}\n\nfunction pomodoroClick(action, now) {\n    const s = pomodoroState(now);\n    if (action === 'reset') {\n        shared.resonantPomodoro = null;\n    } else if (action === 'skip') {\n        if (s.phase === 'work' && s.status !== 'complete') s.cycle++;\n        pomodoroNext(s);\n    } else if (s.status === 'complete') {\n        pomodoroNext(s);\n    } else if (s.deadline === null) {\n        s.deadline = now + s.remaining;\n        s.status = 'running';\n    } else {\n        s.deadline = null;\n        s.status = 'paused';\n    }\n}\n\nfunction pomodoroText(now, part) {\n    const s = pomodoroState(now);\n    if (part === 'primary') {\n        return {running: 'Pause', paused: 'Resume', complete: 'Next', ready: 'Start'}[s.status];\n    }\n    if (part === 'skip') return 'Skip';\n    if (part === 'reset') return 'Reset';\n    const name = {work: 'Work', short: 'Short break', long: 'Long break'}[s.phase];\n    return name + '  ' + widgetDuration(Math.ceil(s.remaining / 1000)) +\n        (s.status === 'complete' ? ' · Complete' : s.status === 'paused' ? ' · Paused' : '');\n}\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    return widgetAllowed('pomodoro') ? pomodoroText(Date.now(), action).replace(' · ', '\\n') : '';\n}\n\nexport function cursorClick() {\n    if (action && widgetAllowed('pomodoro') && !clockProperty('widget_edit_mode', false)) {\n        pomodoroClick(action, Date.now());\n    }\n}\n\n",
+        "value": "Reset"
+      },
+      "opaquebackground": true,
+      "backgroundcolor": {
+        "user": "resonant_recipe_accent",
+        "value": "0.5725490196 0.4862745098 0.3882352941"
+      },
+      "backgroundbrightness": 1,
+      "anchor": "none"
+    }
+  ],
+  "properties": {
+    "resonant_widget_edit_mode": {
+      "text": "Widget drag edit mode",
+      "type": "bool",
+      "value": false,
+      "order": 225,
+      "index": 125
+    },
+    "resonant_reduced_motion": {
+      "text": "Reduced motion (suppress flicker)",
+      "type": "bool",
+      "value": false,
+      "order": 301,
+      "index": 201
+    },
+    "resonant_pomodoro_group": {
+      "type": "group",
+      "text": "Pomodoro",
+      "order": 474,
+      "index": 374
+    },
+    "resonant_pomodoro_enabled": {
+      "type": "bool",
+      "text": "Show pomodoro",
+      "order": 475,
+      "index": 375,
+      "value": true
+    },
+    "resonant_pomodoro_anchor": {
+      "type": "combo",
+      "text": "Anchor",
+      "order": 476,
+      "index": 376,
+      "value": "center",
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "topcenter"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Center left",
+          "value": "centerleft"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Center right",
+          "value": "centerright"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottomcenter"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "condition": "resonant_pomodoro_enabled.value"
+    },
+    "resonant_pomodoro_scale": {
+      "type": "slider",
+      "text": "Scale (%)",
+      "order": 477,
+      "index": 377,
+      "value": 100,
+      "min": 25,
+      "max": 200,
+      "step": 1,
+      "condition": "resonant_pomodoro_enabled.value"
+    },
+    "resonant_pomodoro_work": {
+      "type": "slider",
+      "text": "Work (minutes)",
+      "order": 478,
+      "index": 378,
+      "value": 25,
+      "min": 1,
+      "max": 180,
+      "step": 1,
+      "condition": "resonant_pomodoro_enabled.value"
+    },
+    "resonant_pomodoro_short": {
+      "type": "slider",
+      "text": "Short break (minutes)",
+      "order": 479,
+      "index": 379,
+      "value": 5,
+      "min": 1,
+      "max": 180,
+      "step": 1,
+      "condition": "resonant_pomodoro_enabled.value"
+    },
+    "resonant_pomodoro_long": {
+      "type": "slider",
+      "text": "Long break (minutes)",
+      "order": 480,
+      "index": 380,
+      "value": 15,
+      "min": 1,
+      "max": 180,
+      "step": 1,
+      "condition": "resonant_pomodoro_enabled.value"
+    },
+    "resonant_pomodoro_cycles": {
+      "type": "slider",
+      "text": "Work sessions per long break",
+      "order": 481,
+      "index": 381,
+      "value": 4,
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "condition": "resonant_pomodoro_enabled.value"
+    },
+    "resonant_recipe_art_mix": {
+      "text": "Color strength over the video",
+      "type": "slider",
+      "value": 0.7,
+      "order": 40,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "resonant_recipe_base": {
+      "text": "Base color",
+      "type": "color",
+      "value": "0.9529411765 0.9411764706 0.9058823529",
+      "order": 41
+    },
+    "resonant_recipe_accent": {
+      "text": "Accent color",
+      "type": "color",
+      "value": "0.5725490196 0.4862745098 0.3882352941",
+      "order": 42
+    },
+    "resonant_recipe_light": {
+      "text": "Highlight color",
+      "type": "color",
+      "value": "0.2705882353 0.3882352941 0.2941176471",
+      "order": 43
+    },
+    "resonant_zen_leaves": {
+      "text": "Decorative leaves",
+      "type": "bool",
+      "value": true,
+      "order": 44
+    }
+  },
+  "version": 1
+}

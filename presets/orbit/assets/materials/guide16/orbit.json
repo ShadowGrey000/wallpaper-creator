@@ -1,0 +1,11 @@
+{
+  "passes": [
+    {
+      "shader": "guide16/orbit",
+      "blending": "normal",
+      "cullmode": "nocull",
+      "depthtest": "disabled",
+      "depthwrite": "disabled"
+    }
+  ]
+}

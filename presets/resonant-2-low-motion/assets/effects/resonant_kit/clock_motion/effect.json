@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "replacementkey": "resonant_kit_clock_motion",
+  "name": "Clock Motion",
+  "group": "distort",
+  "passes": [
+    {
+      "material": "materials/resonant_kit/effects/clock_motion.json",
+      "bind": [
+        {
+          "name": "previous",
+          "index": 0
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    "materials/resonant_kit/effects/clock_motion.json",
+    "shaders/resonant_kit/effects/clock_motion.vert",
+    "shaders/resonant_kit/effects/clock_motion.frag"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_camera_motion",
+	"name": "Breathing and camera movement",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/camera_motion.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/camera_motion.json",
+		"shaders/resonant_kit/effects/camera_motion.vert",
+		"shaders/resonant_kit/effects/camera_motion.frag"
+	]
+}

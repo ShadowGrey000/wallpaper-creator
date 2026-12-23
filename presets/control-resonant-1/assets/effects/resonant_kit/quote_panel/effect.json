@@ -1,0 +1,22 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_quote_panel",
+	"name": "Quote panel",
+	"group": "blur",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/quote_panel.json",
+			"bind": [
+				{
+					"name": "previous",
+					"index": 0
+				}
+			]
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/quote_panel.json",
+		"shaders/resonant_kit/effects/quote_panel.vert",
+		"shaders/resonant_kit/effects/quote_panel.frag"
+	]
+}

@@ -1,0 +1,910 @@
+{
+  "assets": [
+    "effects/guide16/sakura/effect.json",
+    "effects/resonant_kit/dream_diffusion/effect.json",
+    "effects/resonant_kit/resonant_text/effect.json",
+    "fonts/resonant_kit/Amiri-OFL.txt",
+    "fonts/resonant_kit/Amiri-Regular.ttf",
+    "fonts/resonant_kit/ArefRuqaa-OFL.txt",
+    "fonts/resonant_kit/ArefRuqaa-Regular.ttf",
+    "fonts/resonant_kit/Lalezar-OFL.txt",
+    "fonts/resonant_kit/Lalezar-Regular.ttf",
+    "fonts/resonant_kit/Noto-Arabic-OFL.txt",
+    "fonts/resonant_kit/NotoKufiArabic-Regular.ttf",
+    "fonts/resonant_kit/NotoNaskhArabic-Regular.ttf",
+    "fonts/resonant_kit/NotoSansArabic-Regular.ttf",
+    "fonts/resonant_kit/Tajawal-OFL.txt",
+    "fonts/resonant_kit/Tajawal-Regular.ttf",
+    "materials/guide16/sakura.json",
+    "materials/resonant_kit/effects/dream_diffusion.json",
+    "materials/resonant_kit/effects/resonant_text.json",
+    "materials/resonant_kit/music_solid.json",
+    "materials/resonant_kit/weather_embers.json",
+    "materials/resonant_kit/weather_fireflies.json",
+    "materials/resonant_kit/weather_leaves.json",
+    "materials/resonant_kit/weather_lightning.json",
+    "materials/resonant_kit/weather_petals.json",
+    "materials/resonant_kit/weather_rain.json",
+    "materials/resonant_kit/weather_rays.json",
+    "materials/resonant_kit/weather_snow.json",
+    "models/resonant_kit/music_solid.json",
+    "previews/recipe.png",
+    "shaders/guide16/sakura.frag",
+    "shaders/guide16/sakura.vert",
+    "shaders/resonant_kit/effects/dream_diffusion.frag",
+    "shaders/resonant_kit/effects/dream_diffusion.vert",
+    "shaders/resonant_kit/effects/resonant_text.frag",
+    "shaders/resonant_kit/effects/resonant_text.vert",
+    "shaders/resonant_kit/weather_ambient.frag",
+    "shaders/resonant_kit/weather_ambient.vert",
+    "shaders/resonant_kit/weather_particle.frag",
+    "shaders/resonant_kit/weather_particle.vert"
+  ],
+  "baseCanvas": {
+    "height": 1440,
+    "width": 2560
+  },
+  "layers": [
+    {
+      "id": 1000,
+      "name": "Recipe artwork",
+      "image": "models/util/fullscreenlayer.json",
+      "parallaxDepth": "0 0",
+      "visible": true,
+      "effects": [
+        {
+          "id": 1001,
+          "file": "effects/guide16/sakura/effect.json",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "artmix": {
+                  "user": "resonant_recipe_art_mix",
+                  "value": 0.6
+                },
+                "base": {
+                  "user": "resonant_recipe_base",
+                  "value": "1 0.8823529412 0.9294117647"
+                },
+                "view": {
+                  "script": "'use strict';\nexport function update() {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const fill = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / fill);\n    const h = Math.min(canvas.y, screen.y / fill);\n    const short = Math.min(w, h);\n    return short > 0 ? new Vec4(w / canvas.x, h / canvas.y, w / short, h / short)\n        : new Vec4(1, 1, 1, 1);\n}\n",
+                  "value": "1 1 1 1"
+                },
+                "accent": {
+                  "user": "resonant_recipe_accent",
+                  "value": "1 0.9764705882 0.9568627451"
+                },
+                "light": {
+                  "user": "resonant_recipe_light",
+                  "value": "0.4 0.2745098039 0.4274509804"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "disablepropagation": false,
+      "effects": [
+        {
+          "file": "effects/resonant_kit/dream_diffusion/effect.json",
+          "id": 330,
+          "name": "Dream diffusion",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "intensity": {
+                  "user": "resonant_dream_intensity",
+                  "value": 0.38
+                },
+                "threshold": {
+                  "user": "resonant_dream_threshold",
+                  "value": 0.55
+                },
+                "radius": {
+                  "user": "resonant_dream_radius",
+                  "value": 8
+                },
+                "tint": {
+                  "user": "resonant_dream_tint",
+                  "value": "1 0.94 0.98"
+                }
+              },
+              "id": 331
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "id": 329,
+      "image": "models/util/fullscreenlayer.json",
+      "name": "Dream diffusion",
+      "parallaxDepth": "0 0",
+      "visible": {
+        "user": "resonant_dream_enabled",
+        "value": false
+      }
+    },
+    {
+      "id": 230,
+      "name": "Atmosphere controller",
+      "image": "models/util/solidlayer.json",
+      "alpha": 0,
+      "size": "1 1",
+      "origin": "0 0 0",
+      "visible": {
+        "value": false,
+        "script": "/*CREATOR_WEATHER*/"
+      }
+    },
+    {
+      "id": 1002,
+      "name": "Sakura quote panel",
+      "parallaxDepth": "0 0",
+      "image": "models/resonant_kit/music_solid.json",
+      "size": "600 380",
+      "origin": {
+        "script": "'use strict';\nexport function update() {\n    const c = engine.canvasSize;\n    const d = engine.screenResolution;\n    const fill = Math.max(d.x / c.x, d.y / c.y) || 1;\n    const scale = Math.min(1, d.x / fill / 710, d.y / fill / 520);\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    return new Vec3(c.x / 2, c.y / 2, 0);\n}\n",
+        "value": "1280 720 0"
+      },
+      "scale": "1 1 1",
+      "color": "1 0.9764705882 0.9568627451",
+      "visible": true,
+      "alpha": "0.88"
+    },
+    {
+      "id": 1003,
+      "name": "Sakura English quote",
+      "parallaxDepth": "0 0",
+      "anchor": "none",
+      "origin": {
+        "script": "'use strict';\nexport function update() {\n    const c = engine.canvasSize;\n    const d = engine.screenResolution;\n    const fill = Math.max(d.x / c.x, d.y / c.y) || 1;\n    const layout = Math.min(1, d.x / fill / 710, d.y / fill / 520);\n    const font = engine.userProperties.resonant_sakura_en_font;\n    const size = engine.userProperties.resonant_sakura_en_size;\n    if (thisLayer.font !== font) thisLayer.font = font;\n    if (thisLayer.pointsize !== size) thisLayer.pointsize = size;\n    const bounds = thisLayer.size;\n    const scale = Math.min(layout, 540 * layout / Math.max(1, bounds.x),\n        150 * layout / Math.max(1, bounds.y));\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    return new Vec3(c.x / 2, c.y / 2 + (89) * layout, 0);\n}\n",
+        "value": "1280 720 0"
+      },
+      "scale": "1 1 1",
+      "font": "fonts/NotoSans-Regular.ttf",
+      "text": {
+        "user": "resonant_sakura_en_text",
+        "value": "Even after the branches are bare,\nthe garden remembers the faint color\nof spring. Give yourself the same patience\nwhile you wait for the next season."
+      },
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": "0.4 0.2745098039 0.4274509804",
+      "pointsize": 11,
+      "padding": "0 0",
+      "limitrows": false,
+      "maxrows": 2,
+      "limituseellipsis": false,
+      "limitwidth": false,
+      "maxwidth": 320,
+      "visible": true
+    },
+    {
+      "id": 1004,
+      "name": "Sakura Arabic quote",
+      "parallaxDepth": "0 0",
+      "anchor": "none",
+      "origin": {
+        "script": "'use strict';\nexport function update() {\n    const c = engine.canvasSize;\n    const d = engine.screenResolution;\n    const fill = Math.max(d.x / c.x, d.y / c.y) || 1;\n    const layout = Math.min(1, d.x / fill / 710, d.y / fill / 520);\n    const font = engine.userProperties.resonant_sakura_ar_font;\n    const size = engine.userProperties.resonant_sakura_ar_size;\n    if (thisLayer.font !== font) thisLayer.font = font;\n    if (thisLayer.pointsize !== size) thisLayer.pointsize = size;\n    const bounds = thisLayer.size;\n    const scale = Math.min(layout, 540 * layout / Math.max(1, bounds.x),\n        150 * layout / Math.max(1, bounds.y));\n    thisLayer.scale = new Vec3(scale, scale, 1);\n    return new Vec3(c.x / 2, c.y / 2 + (-88) * layout, 0);\n}\n",
+        "value": "1280 720 0"
+      },
+      "scale": "1 1 1",
+      "font": "fonts/resonant_kit/Tajawal-Regular.ttf",
+      "text": {
+        "user": "resonant_sakura_ar_text",
+        "value": "حتى بعدما تتعرّى الأغصان،\nتتذكّر الحديقة لون الربيع الخافت.\nامنح نفسك القدر نفسه من الصبر\nوأنت تنتظر الفصل المقبل."
+      },
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": "0.4 0.2745098039 0.4274509804",
+      "pointsize": 13,
+      "padding": "0 0",
+      "limitrows": false,
+      "maxrows": 2,
+      "limituseellipsis": false,
+      "limitwidth": false,
+      "maxwidth": 320,
+      "visible": true
+    }
+  ],
+  "properties": {
+    "resonant_precipitation_group": {
+      "type": "group",
+      "text": "Wind & precipitation",
+      "order": 347,
+      "index": 247
+    },
+    "resonant_fog_wind_influence": {
+      "type": "slider",
+      "text": "Fog wind influence",
+      "order": 350,
+      "index": 250,
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    "resonant_dust_wind_influence": {
+      "type": "slider",
+      "text": "Dust wind influence",
+      "order": 351,
+      "index": 251,
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    "resonant_rain_wind_influence": {
+      "type": "slider",
+      "text": "Rain wind influence",
+      "order": 352,
+      "index": 252,
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    "resonant_snow_wind_influence": {
+      "type": "slider",
+      "text": "Snow wind influence",
+      "order": 353,
+      "index": 253,
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    "resonant_weather_quality": {
+      "type": "slider",
+      "text": "Weather and ambient particle budget",
+      "order": 354,
+      "index": 254,
+      "value": 0.5,
+      "min": 0.25,
+      "max": 1,
+      "step": 0.05
+    },
+    "resonant_rain_enabled": {
+      "type": "bool",
+      "text": "Rain streaks",
+      "order": 355,
+      "index": 255,
+      "value": false
+    },
+    "resonant_rain_density": {
+      "type": "slider",
+      "text": "Rain density",
+      "order": 356,
+      "index": 256,
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "condition": "resonant_rain_enabled.value"
+    },
+    "resonant_rain_speed": {
+      "type": "slider",
+      "text": "Rain speed (px/s at 1080p)",
+      "order": 357,
+      "index": 257,
+      "value": 950,
+      "min": 400,
+      "max": 1800,
+      "step": 10,
+      "condition": "resonant_rain_enabled.value"
+    },
+    "resonant_rain_angle": {
+      "type": "slider",
+      "text": "Rain angle (° from vertical)",
+      "order": 358,
+      "index": 258,
+      "value": 12,
+      "min": -70,
+      "max": 70,
+      "step": 1,
+      "condition": "resonant_rain_enabled.value"
+    },
+    "resonant_rain_length": {
+      "type": "slider",
+      "text": "Rain length (px at 1080p)",
+      "order": 359,
+      "index": 259,
+      "value": 30,
+      "min": 8,
+      "max": 80,
+      "step": 1,
+      "condition": "resonant_rain_enabled.value"
+    },
+    "resonant_rain_width": {
+      "type": "slider",
+      "text": "Rain width (px at 1080p)",
+      "order": 360,
+      "index": 260,
+      "value": 1.6,
+      "min": 0.75,
+      "max": 6,
+      "step": 0.05,
+      "condition": "resonant_rain_enabled.value"
+    },
+    "resonant_rain_tint": {
+      "type": "color",
+      "text": "Rain tint",
+      "order": 361,
+      "index": 261,
+      "value": "0.4 0.2745098039 0.4274509804",
+      "condition": "resonant_rain_enabled.value"
+    },
+    "resonant_snow_enabled": {
+      "type": "bool",
+      "text": "Snowflakes",
+      "order": 362,
+      "index": 262,
+      "value": false
+    },
+    "resonant_snow_density": {
+      "type": "slider",
+      "text": "Snow density",
+      "order": 363,
+      "index": 263,
+      "value": 0.65,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "condition": "resonant_snow_enabled.value"
+    },
+    "resonant_precipitation_group_end": {
+      "type": "groupend",
+      "text": "Wind & precipitation",
+      "order": 364,
+      "index": 264
+    },
+    "resonant_ambient_group": {
+      "type": "group",
+      "text": "Ambient particles",
+      "order": 365,
+      "index": 265
+    },
+    "resonant_ambient_seed": {
+      "type": "slider",
+      "text": "Ambient particle seed",
+      "order": 366,
+      "index": 266,
+      "value": 271,
+      "min": 0,
+      "max": 65535,
+      "step": 1
+    },
+    "resonant_fireflies_enabled": {
+      "type": "bool",
+      "text": "Fireflies",
+      "order": 367,
+      "index": 267,
+      "value": false
+    },
+    "resonant_fireflies_count": {
+      "type": "slider",
+      "text": "Firefly count",
+      "order": 368,
+      "index": 268,
+      "value": 32,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "condition": "resonant_fireflies_enabled.value"
+    },
+    "resonant_fireflies_radius": {
+      "type": "slider",
+      "text": "Firefly glow radius (px at 1080p)",
+      "order": 369,
+      "index": 269,
+      "value": 12,
+      "min": 3,
+      "max": 35,
+      "step": 1,
+      "condition": "resonant_fireflies_enabled.value"
+    },
+    "resonant_fireflies_glow": {
+      "type": "slider",
+      "text": "Firefly glow",
+      "order": 370,
+      "index": 270,
+      "value": 0.65,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "condition": "resonant_fireflies_enabled.value"
+    },
+    "resonant_fireflies_tint": {
+      "type": "color",
+      "text": "Firefly tint",
+      "order": 371,
+      "index": 271,
+      "value": "0.4 0.2745098039 0.4274509804",
+      "condition": "resonant_fireflies_enabled.value"
+    },
+    "resonant_embers_enabled": {
+      "type": "bool",
+      "text": "Embers and sparks",
+      "order": 372,
+      "index": 272,
+      "value": false
+    },
+    "resonant_embers_rate": {
+      "type": "slider",
+      "text": "Embers per second at 1080p",
+      "order": 373,
+      "index": 273,
+      "value": 9,
+      "min": 0,
+      "max": 45,
+      "step": 1,
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_embers_lifetime": {
+      "type": "slider",
+      "text": "Ember lifetime (s)",
+      "order": 374,
+      "index": 274,
+      "value": 3,
+      "min": 0.5,
+      "max": 6,
+      "step": 0.1,
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_embers_zone": {
+      "type": "slider",
+      "text": "Ember zone width (fraction of bottom edge)",
+      "order": 375,
+      "index": 275,
+      "value": 0.7,
+      "min": 0.05,
+      "max": 1,
+      "step": 0.01,
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_embers_zone_center": {
+      "type": "slider",
+      "text": "Ember zone center (left to right)",
+      "order": 376,
+      "index": 276,
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_embers_zone_height": {
+      "type": "slider",
+      "text": "Ember zone height (fraction from bottom)",
+      "order": 377,
+      "index": 277,
+      "value": 0.08,
+      "min": 0,
+      "max": 0.5,
+      "step": 0.01,
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_embers_tint": {
+      "type": "color",
+      "text": "Ember tint",
+      "order": 378,
+      "index": 278,
+      "value": "0.4 0.2745098039 0.4274509804",
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_embers_trails": {
+      "type": "bool",
+      "text": "Short ember trails",
+      "order": 379,
+      "index": 279,
+      "value": false,
+      "condition": "resonant_embers_enabled.value"
+    },
+    "resonant_foliage_enabled": {
+      "type": "bool",
+      "text": "Leaves and petals",
+      "order": 380,
+      "index": 280,
+      "value": true
+    },
+    "resonant_foliage_type": {
+      "type": "combo",
+      "text": "Falling sprite",
+      "order": 381,
+      "index": 281,
+      "value": "petal",
+      "options": [
+        {
+          "value": "leaf",
+          "label": "Leaf"
+        },
+        {
+          "value": "petal",
+          "label": "Petal"
+        }
+      ],
+      "condition": "resonant_foliage_enabled.value"
+    },
+    "resonant_foliage_count": {
+      "type": "slider",
+      "text": "Falling sprites at 1080p",
+      "order": 382,
+      "index": 282,
+      "value": 16,
+      "min": 0,
+      "max": 90,
+      "step": 1,
+      "condition": "resonant_foliage_enabled.value"
+    },
+    "resonant_foliage_wind_influence": {
+      "type": "slider",
+      "text": "Falling sprite wind influence",
+      "order": 383,
+      "index": 283,
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "condition": "resonant_foliage_enabled.value"
+    },
+    "resonant_foliage_tint_override": {
+      "type": "bool",
+      "text": "Override falling sprite tint",
+      "order": 384,
+      "index": 284,
+      "value": true,
+      "condition": "resonant_foliage_enabled.value"
+    },
+    "resonant_foliage_tint": {
+      "type": "color",
+      "text": "Falling sprite tint",
+      "order": 385,
+      "index": 285,
+      "value": "1 0.8823529412 0.9294117647",
+      "condition": "resonant_foliage_enabled.value && resonant_foliage_tint_override.value"
+    },
+    "resonant_ambient_group_end": {
+      "type": "groupend",
+      "text": "Ambient particles",
+      "order": 386,
+      "index": 286
+    },
+    "resonant_sky_lighting_group": {
+      "type": "group",
+      "text": "Sky lighting and thunder",
+      "order": 387,
+      "index": 287
+    },
+    "resonant_sky_lighting_group_end": {
+      "type": "groupend",
+      "text": "Sky lighting and thunder",
+      "order": 402,
+      "index": 302
+    },
+    "resonant_advanced_controls": {
+      "index": 0,
+      "order": 100,
+      "text": "Advanced controls",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_stack_overlays": {
+      "condition": "(resonant_show_title.value && resonant_show_clock.value) || (resonant_show_title.value && resonant_show_date.value) || (resonant_show_clock.value && resonant_show_date.value)",
+      "index": 1,
+      "order": 101,
+      "text": "Stack text at the same position",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_overlay_gap": {
+      "condition": "resonant_advanced_controls.value && resonant_stack_overlays.value && ((resonant_show_title.value && resonant_show_clock.value) || (resonant_show_title.value && resonant_show_date.value) || (resonant_show_clock.value && resonant_show_date.value))",
+      "index": 2,
+      "max": 96,
+      "min": 0,
+      "order": 102,
+      "step": 2,
+      "text": "Text spacing",
+      "type": "slider",
+      "value": 18
+    },
+    "resonant_date_palette_panel": {
+      "condition": "resonant_show_date.value",
+      "index": 103,
+      "order": 203,
+      "text": "Date contrast panel",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_date_palette_panel_color": {
+      "condition": "resonant_show_date.value && resonant_date_palette_panel.value",
+      "index": 103,
+      "order": 203,
+      "text": "Date panel color",
+      "type": "color",
+      "value": "0 0 0"
+    },
+    "resonant_overlay_color": {
+      "condition": "resonant_show_date.value",
+      "index": 103,
+      "order": 203,
+      "text": "Date color",
+      "type": "color",
+      "value": "0.66 0.86 0.91"
+    },
+    "resonant_widget_readout_color": {
+      "condition": "resonant_show_date.value && resonant_date_click_calendar.value",
+      "index": 111,
+      "order": 211,
+      "text": "Calendar text color",
+      "type": "color",
+      "value": "0.78 0.91 0.94"
+    },
+    "resonant_widget_edit_mode": {
+      "text": "Widget drag edit mode",
+      "type": "bool",
+      "value": false,
+      "order": 225,
+      "index": 125
+    },
+    "resonant_widget_drag_snap": {
+      "condition": "resonant_widget_edit_mode.value",
+      "max": 40,
+      "min": 0,
+      "step": 2,
+      "text": "Drag snap grid (px)",
+      "type": "slider",
+      "value": 10,
+      "order": 226,
+      "index": 126
+    },
+    "resonant_widget_layout_reset": {
+      "condition": "resonant_widget_edit_mode.value",
+      "text": "Cancel / restore dragged offsets",
+      "type": "bool",
+      "value": false,
+      "order": 227,
+      "index": 127
+    },
+    "resonant_scene_group": {
+      "index": 129,
+      "open": true,
+      "order": 229,
+      "text": "Scene effects",
+      "type": "group"
+    },
+    "resonant_show_fog": {
+      "index": 156,
+      "order": 256,
+      "text": "Fog",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_fog_opacity": {
+      "condition": "resonant_show_fog.value && resonant_advanced_controls.value",
+      "fraction": true,
+      "index": 157,
+      "max": 1,
+      "min": 0,
+      "order": 257,
+      "precision": 2,
+      "step": 0.01,
+      "text": "Fog opacity",
+      "type": "slider",
+      "value": 0.29
+    },
+    "resonant_fog_tint": {
+      "condition": "resonant_show_fog.value",
+      "index": 158,
+      "order": 258,
+      "text": "Fog tint",
+      "type": "color",
+      "value": "1 1 1"
+    },
+    "resonant_show_dust": {
+      "index": 159,
+      "order": 259,
+      "text": "Dust motes",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_dust_opacity": {
+      "condition": "resonant_show_dust.value && resonant_advanced_controls.value",
+      "fraction": true,
+      "index": 160,
+      "max": 1,
+      "min": 0,
+      "order": 260,
+      "precision": 2,
+      "step": 0.01,
+      "text": "Dust opacity",
+      "type": "slider",
+      "value": 0.31
+    },
+    "resonant_dust_tint": {
+      "condition": "resonant_show_dust.value",
+      "index": 161,
+      "order": 261,
+      "text": "Dust tint",
+      "type": "color",
+      "value": "1 1 1"
+    },
+    "resonant_widget_text_color": {
+      "condition": "(resonant_show_title.value && resonant_show_quote_buttons.value && resonant_title_click_quotes.value) || (resonant_show_date.value && resonant_date_click_calendar.value)",
+      "index": 164,
+      "order": 264,
+      "text": "Button text color",
+      "type": "color",
+      "value": "0.71 0.93 0.97"
+    },
+    "resonant_widget_background_color": {
+      "condition": "(resonant_show_title.value && resonant_show_quote_buttons.value && resonant_title_click_quotes.value) || (resonant_show_date.value && resonant_date_click_calendar.value)",
+      "index": 165,
+      "order": 265,
+      "text": "Button background color",
+      "type": "color",
+      "value": "0.065 0.15 0.19"
+    },
+    "resonant_scene_group_end": {
+      "index": 166,
+      "order": 266,
+      "type": "groupend"
+    },
+    "resonant_weather_group": {
+      "text": "Weather & water",
+      "type": "group",
+      "order": 281,
+      "index": 181
+    },
+    "resonant_weather_group_end": {
+      "type": "groupend",
+      "order": 299,
+      "index": 199
+    },
+    "resonant_reduced_motion": {
+      "text": "Reduced motion (suppress flicker)",
+      "type": "bool",
+      "value": false,
+      "order": 301,
+      "index": 201
+    },
+    "resonant_dream_enabled": {
+      "text": "Dream diffusion",
+      "type": "bool",
+      "value": true,
+      "order": 535,
+      "index": 435
+    },
+    "resonant_dream_intensity": {
+      "condition": "resonant_dream_enabled.value",
+      "max": 1,
+      "min": 0,
+      "step": 0.01,
+      "text": "Dream diffusion intensity",
+      "type": "slider",
+      "value": 0.12,
+      "order": 536,
+      "index": 436
+    },
+    "resonant_dream_threshold": {
+      "condition": "resonant_dream_enabled.value",
+      "max": 0.95,
+      "min": 0,
+      "step": 0.01,
+      "text": "Diffusion bright threshold",
+      "type": "slider",
+      "value": 0.55,
+      "order": 537,
+      "index": 437
+    },
+    "resonant_dream_radius": {
+      "condition": "resonant_dream_enabled.value",
+      "max": 24,
+      "min": 1,
+      "step": 0.5,
+      "text": "Diffusion radius (px)",
+      "type": "slider",
+      "value": 4,
+      "order": 538,
+      "index": 438
+    },
+    "resonant_dream_tint": {
+      "condition": "resonant_dream_enabled.value",
+      "text": "Diffusion soft tint",
+      "type": "color",
+      "value": "1 0.9764705882 0.9568627451",
+      "order": 539,
+      "index": 439
+    },
+    "resonant_recipe_art_mix": {
+      "text": "Color strength over the video",
+      "type": "slider",
+      "value": 0.6,
+      "order": 40,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "resonant_recipe_base": {
+      "text": "Base color",
+      "type": "color",
+      "value": "1 0.8823529412 0.9294117647",
+      "order": 41
+    },
+    "resonant_recipe_accent": {
+      "text": "Accent color",
+      "type": "color",
+      "value": "1 0.9764705882 0.9568627451",
+      "order": 42
+    },
+    "resonant_recipe_light": {
+      "text": "Highlight color",
+      "type": "color",
+      "value": "0.4 0.2745098039 0.4274509804",
+      "order": 43
+    },
+    "resonant_sakura_en_text": {
+      "text": "English quote",
+      "type": "textinput",
+      "value": "Even after the branches are bare,\nthe garden remembers the faint color\nof spring. Give yourself the same patience\nwhile you wait for the next season.",
+      "order": 44
+    },
+    "resonant_sakura_en_font": {
+      "text": "English typeface",
+      "type": "combo",
+      "value": "fonts/NotoSans-Regular.ttf",
+      "order": 45,
+      "options": [
+        {
+          "label": "Sans",
+          "value": "fonts/NotoSans-Regular.ttf"
+        },
+        {
+          "label": "Mono",
+          "value": "fonts/RobotoMono-Regular.ttf"
+        }
+      ]
+    },
+    "resonant_sakura_en_size": {
+      "text": "English type size",
+      "type": "slider",
+      "value": 11,
+      "order": 46,
+      "min": 7,
+      "max": 18,
+      "step": 1
+    },
+    "resonant_sakura_ar_text": {
+      "text": "Arabic quote",
+      "type": "textinput",
+      "value": "حتى بعدما تتعرّى الأغصان،\nتتذكّر الحديقة لون الربيع الخافت.\nامنح نفسك القدر نفسه من الصبر\nوأنت تنتظر الفصل المقبل.",
+      "order": 47
+    },
+    "resonant_sakura_ar_font": {
+      "text": "Arabic typeface",
+      "type": "combo",
+      "value": "fonts/resonant_kit/Tajawal-Regular.ttf",
+      "order": 48,
+      "options": [
+        {
+          "label": "Tajawal",
+          "value": "fonts/resonant_kit/Tajawal-Regular.ttf"
+        },
+        {
+          "label": "Amiri",
+          "value": "fonts/resonant_kit/Amiri-Regular.ttf"
+        }
+      ]
+    },
+    "resonant_sakura_ar_size": {
+      "text": "Arabic type size",
+      "type": "slider",
+      "value": 13,
+      "order": 49,
+      "min": 7,
+      "max": 18,
+      "step": 1
+    }
+  },
+  "version": 1
+}

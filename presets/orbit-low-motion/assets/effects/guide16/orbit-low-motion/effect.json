@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_orbit-low-motion",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/orbit-low-motion.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/orbit-low-motion.json",
+    "shaders/guide16/orbit-low-motion.vert",
+    "shaders/guide16/orbit-low-motion.frag"
+  ]
+}

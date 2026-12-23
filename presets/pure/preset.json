@@ -1,0 +1,14 @@
+{
+  "format": "wallpaper-creator-kit",
+  "version": 2,
+  "id": "pure",
+  "brief": "16.12",
+  "name": "PURE",
+  "settings": {
+    "resonant_recipe_art_mix": 0.5,
+    "resonant_recipe_base": "0.06274509804 0.06274509804 0.06274509804",
+    "resonant_recipe_light": "0.9803921569 0.9803921569 0.9803921569",
+    "resonant_show_date": false
+  },
+  "preview": "assets/previews/recipe.png"
+}

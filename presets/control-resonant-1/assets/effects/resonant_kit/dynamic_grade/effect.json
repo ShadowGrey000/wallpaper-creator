@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "resonant_kit_dynamic_grade",
+  "name": "Dynamic grade",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/resonant_kit/effects/dynamic_grade.json"
+    }
+  ],
+  "dependencies": [
+    "materials/resonant_kit/effects/dynamic_grade.json",
+    "shaders/resonant_kit/effects/dynamic_grade.vert",
+    "shaders/resonant_kit/effects/dynamic_grade.frag"
+  ]
+}

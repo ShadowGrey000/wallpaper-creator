@@ -1,0 +1,306 @@
+{
+  "assets": [
+    "effects/guide16/vintage/effect.json",
+    "effects/resonant_kit/filmgrain/effect.json",
+    "effects/resonant_kit/vhs/effect.json",
+    "materials/guide16/vintage.json",
+    "materials/resonant_kit/effects/filmgrain.json",
+    "materials/resonant_kit/effects/vhs.json",
+    "previews/recipe.png",
+    "shaders/guide16/vintage.frag",
+    "shaders/guide16/vintage.vert",
+    "shaders/resonant_kit/effects/filmgrain.frag",
+    "shaders/resonant_kit/effects/filmgrain.vert",
+    "shaders/resonant_kit/effects/vhs.frag",
+    "shaders/resonant_kit/effects/vhs.vert"
+  ],
+  "baseCanvas": {
+    "height": 1440,
+    "width": 2560
+  },
+  "layers": [
+    {
+      "id": 1000,
+      "name": "Recipe artwork",
+      "image": "models/util/fullscreenlayer.json",
+      "parallaxDepth": "0 0",
+      "visible": true,
+      "effects": [
+        {
+          "id": 1001,
+          "file": "effects/guide16/vintage/effect.json",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "artmix": {
+                  "user": "resonant_recipe_art_mix",
+                  "value": 1
+                },
+                "base": {
+                  "user": "resonant_recipe_base",
+                  "value": "0.2196078431 0.1450980392 0.1019607843"
+                },
+                "view": {
+                  "script": "'use strict';\nexport function update() {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const fill = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / fill);\n    const h = Math.min(canvas.y, screen.y / fill);\n    const short = Math.min(w, h);\n    return short > 0 ? new Vec4(w / canvas.x, h / canvas.y, w / short, h / short)\n        : new Vec4(1, 1, 1, 1);\n}\n",
+                  "value": "1 1 1 1"
+                },
+                "accent": {
+                  "user": "resonant_recipe_accent",
+                  "value": "0.8549019608 0.568627451 0.3294117647"
+                },
+                "light": {
+                  "user": "resonant_recipe_light",
+                  "value": "0.9764705882 0.8666666667 0.6352941176"
+                },
+                "scratch": {
+                  "script": "'use strict';\nexport function update() {\n    const p = engine.userProperties;\n    if (!p.resonant_vintage_scratches || p.resonant_reduced_motion) return new Vec4(0, 0, 0, 0);\n    const t = Math.max(0, engine.runtime);\n    const slot = Math.floor(t / 9);\n    const position = ((slot * 37 + 13) % 97) / 97;\n    const age = t - slot * 9 - (2 + (slot * 17 % 31) / 10);\n    const opacity = age >= 0 && age < 0.28 ? 0.24 * Math.sin(Math.PI * age / 0.28) : 0;\n    return new Vec4(position - 0.5, (position - 0.5) * 0.7, opacity, 0);\n}\n",
+                  "value": "0 0 0 0"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "disablepropagation": false,
+      "effects": [
+        {
+          "file": "effects/resonant_kit/filmgrain/effect.json",
+          "id": 42,
+          "name": "",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "exponent": 0.5,
+                "scale": {
+                  "user": "resonant_grain_scale",
+                  "value": 10
+                },
+                "strength": {
+                  "user": "resonant_grain_strength",
+                  "value": 0.35
+                }
+              },
+              "id": 18
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "id": 41,
+      "image": "models/util/fullscreenlayer.json",
+      "name": "Film grain",
+      "parallaxDepth": "0 0",
+      "visible": {
+        "script": "'use strict';\nexport function update() { return Boolean(engine.userProperties.resonant_grain && !engine.userProperties.resonant_reduced_motion); }\n",
+        "value": true
+      }
+    },
+    {
+      "disablepropagation": false,
+      "effects": [
+        {
+          "file": "effects/resonant_kit/vhs/effect.json",
+          "id": 342,
+          "name": "VHS",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "intensity": {
+                  "user": "resonant_vhs_intensity",
+                  "value": 0.55
+                },
+                "speed": {
+                  "user": "resonant_vhs_speed",
+                  "value": 1
+                },
+                "distortion": {
+                  "user": "resonant_vhs_distortion",
+                  "value": 0.45
+                },
+                "chromableed": {
+                  "user": "resonant_vhs_chroma_bleed",
+                  "value": 0.45
+                },
+                "grainheadroom": {
+                  "script": "'use strict';\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\nlet grainOn = false;\nlet grainStrength = 0.35;\nfunction apply(p) {\n\tif ('grain' in p) grainOn = Boolean(p.grain);\n\tif ('grain_strength' in p) grainStrength = Number(p.grain_strength) || 0;\n}\nfunction headroom() {\n\tif (!grainOn) return 1;\n\treturn Math.max(0, Math.min(1, 1 - Math.min(1, grainStrength)));\n}\nexport function init() {\n\tapply(kitProperties(engine.userProperties));\n\treturn headroom();\n}\nexport function applyUserProperties(changed) {\n\tapply(kitProperties(changed));\n}\nexport function update() {\n\treturn headroom();\n}\n",
+                  "value": 1
+                }
+              },
+              "id": 343
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "id": 341,
+      "image": "models/util/fullscreenlayer.json",
+      "name": "VHS",
+      "parallaxDepth": "0 0",
+      "visible": {
+        "script": "'use strict';\nexport function update() { return Boolean(engine.userProperties.resonant_vhs_enabled && !engine.userProperties.resonant_reduced_motion); }\n",
+        "value": false
+      }
+    },
+    {
+      "id": 1002,
+      "name": "Vintage date stamp",
+      "parallaxDepth": "0 0",
+      "anchor": "none",
+      "origin": "0 0 0",
+      "scale": "1 1 1",
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "text": {
+        "script": "'use strict';\nconst theme = 11;\nconst dateLine = true;\nconst mono = 'fonts/RobotoMono-Regular.ttf';\nconst arabic = 'fonts/resonant_kit/NotoSansArabic-Regular.ttf';\nlet lastFont;\nlet lastViewport;\nlet lastMinute;\nlet lastText;\n\nif (theme === 10) {\n    engine.registerAsset(mono);\n    engine.registerAsset(arabic);\n}\n\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    const localized = theme === 10 && engine.userProperties.resonant_terminal_digits === 'arabic';\n    const font = localized ? arabic : mono;\n    if (lastFont !== font) {\n        thisLayer.font = font;\n        lastFont = font;\n    }\n\n    const c = engine.canvasSize;\n    const d = engine.screenResolution;\n    const key = [c.x, c.y, d.x, d.y].join();\n    if (key !== lastViewport) {\n        lastViewport = key;\n        const zoom = Math.max(d.x / c.x, d.y / c.y) || 1;\n        const w = Math.min(c.x, d.x / zoom);\n        const h = Math.min(c.y, d.y / zoom);\n        const s = Math.min(w / 960, h / 540);\n        let x = c.x / 2;\n        let y = c.y / 2;\n        if (theme === 10) {\n            x -= w / 2 - 80 * s;\n            y += (dateLine ? -61 : 34) * s;\n        } else if (theme === 11) {\n            x += w / 2 - 36 * s;\n            y -= h / 2 - 44 * s;\n        } else if (dateLine) {\n            y -= 42 * s;\n        }\n        thisLayer.scale = new Vec3(s, s, 1);\n        thisLayer.origin = new Vec3(x, y, 0);\n    }\n\n    const current = new Date();\n    const minute = Math.floor(current.getTime() / 60000);\n    const keyText = minute + ':' + localized;\n    if (keyText !== lastMinute) {\n        lastMinute = keyText;\n        const pad = n => String(n).padStart(2, '0');\n        const text = dateLine ? [current.getFullYear(), pad(current.getMonth() + 1), pad(current.getDate())].join('-')\n            : pad(current.getHours()) + ':' + pad(current.getMinutes());\n        // Wallpaper Engine reverses these Arabic-Indic numeric runs before drawing.\n        // Supply the fixed numeric fields in reverse so the display keeps HH:MM and YYYY-MM-DD.\n        lastText = localized ? [...text].reverse().join('').replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) : text;\n    }\n    return lastText;\n}\n\n",
+        "value": "2026-12-20"
+      },
+      "horizontalalign": "right",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_light",
+        "value": "0.9764705882 0.8666666667 0.6352941176"
+      },
+      "pointsize": 11,
+      "padding": "6 3",
+      "limitrows": true,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "limitwidth": false,
+      "maxwidth": 320,
+      "visible": true,
+      "opaquebackground": true,
+      "backgroundcolor": {
+        "user": "resonant_recipe_base",
+        "value": "0.2196078431 0.1450980392 0.1019607843"
+      }
+    }
+  ],
+  "properties": {
+    "resonant_grain": {
+      "index": 130,
+      "order": 230,
+      "text": "Film grain",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_grain_strength": {
+      "condition": "resonant_grain.value",
+      "fraction": true,
+      "index": 131,
+      "max": 1,
+      "min": 0,
+      "order": 231,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Grain strength",
+      "type": "slider",
+      "value": 0.14
+    },
+    "resonant_grain_scale": {
+      "condition": "resonant_grain.value && resonant_advanced_controls.value",
+      "fraction": true,
+      "index": 132,
+      "max": 20,
+      "min": 3,
+      "order": 232,
+      "precision": 1,
+      "step": 0.5,
+      "text": "Grain scale",
+      "type": "slider",
+      "value": 10
+    },
+    "resonant_reduced_motion": {
+      "text": "Reduced motion (suppress flicker)",
+      "type": "bool",
+      "value": false,
+      "order": 301,
+      "index": 201
+    },
+    "resonant_vhs_enabled": {
+      "text": "VHS tape style",
+      "type": "bool",
+      "value": false,
+      "order": 521,
+      "index": 421
+    },
+    "resonant_vhs_intensity": {
+      "condition": "resonant_vhs_enabled.value",
+      "max": 1,
+      "min": 0,
+      "step": 0.01,
+      "text": "VHS intensity",
+      "type": "slider",
+      "value": 0.22,
+      "order": 522,
+      "index": 422
+    },
+    "resonant_vhs_speed": {
+      "condition": "resonant_vhs_enabled.value",
+      "max": 4,
+      "min": 0.1,
+      "step": 0.05,
+      "text": "VHS tape speed",
+      "type": "slider",
+      "value": 1,
+      "order": 523,
+      "index": 423
+    },
+    "resonant_vhs_distortion": {
+      "condition": "resonant_vhs_enabled.value",
+      "max": 1,
+      "min": 0,
+      "step": 0.01,
+      "text": "VHS tracking distortion",
+      "type": "slider",
+      "value": 0.45,
+      "order": 524,
+      "index": 424
+    },
+    "resonant_vhs_chroma_bleed": {
+      "condition": "resonant_vhs_enabled.value",
+      "max": 1,
+      "min": 0,
+      "step": 0.01,
+      "text": "VHS chroma bleed",
+      "type": "slider",
+      "value": 0.45,
+      "order": 525,
+      "index": 425
+    },
+    "resonant_recipe_art_mix": {
+      "text": "Color strength over the video",
+      "type": "slider",
+      "value": 1,
+      "order": 40,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "resonant_recipe_base": {
+      "text": "Base color",
+      "type": "color",
+      "value": "0.2196078431 0.1450980392 0.1019607843",
+      "order": 41
+    },
+    "resonant_recipe_accent": {
+      "text": "Accent color",
+      "type": "color",
+      "value": "0.8549019608 0.568627451 0.3294117647",
+      "order": 42
+    },
+    "resonant_recipe_light": {
+      "text": "Highlight color",
+      "type": "color",
+      "value": "0.9764705882 0.8666666667 0.6352941176",
+      "order": 43
+    },
+    "resonant_vintage_scratches": {
+      "text": "Occasional scratches",
+      "type": "bool",
+      "value": true,
+      "order": 44
+    }
+  },
+  "version": 1
+}

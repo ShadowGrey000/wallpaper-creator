@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_selective_mono",
+	"name": "Selective monochrome",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/selective_mono.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/selective_mono.json",
+		"shaders/resonant_kit/effects/selective_mono.vert",
+		"shaders/resonant_kit/effects/selective_mono.frag"
+	]
+}

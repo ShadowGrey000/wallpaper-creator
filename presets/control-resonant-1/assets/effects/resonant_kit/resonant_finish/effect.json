@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_resonant_finish",
+	"name": "Vignette, glitch and scanlines",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/resonant_finish.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/resonant_finish.json",
+		"shaders/resonant_kit/effects/resonant_finish.vert",
+		"shaders/resonant_kit/effects/resonant_finish.frag"
+	]
+}

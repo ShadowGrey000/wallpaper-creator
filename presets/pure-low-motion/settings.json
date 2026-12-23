@@ -1,0 +1,136 @@
+{
+  "assets": [
+    "effects/guide16/pure-low-motion/effect.json",
+    "materials/guide16/pure-low-motion.json",
+    "previews/recipe.png",
+    "shaders/guide16/pure-low-motion.frag",
+    "shaders/guide16/pure-low-motion.vert"
+  ],
+  "baseCanvas": {
+    "height": 1440,
+    "width": 2560
+  },
+  "layers": [
+    {
+      "id": 1000,
+      "name": "Recipe artwork",
+      "image": "models/util/fullscreenlayer.json",
+      "parallaxDepth": "0 0",
+      "visible": true,
+      "effects": [
+        {
+          "id": 1001,
+          "file": "effects/guide16/pure-low-motion/effect.json",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "base": {
+                  "user": "resonant_recipe_base",
+                  "value": "0.06274509804 0.06274509804 0.06274509804"
+                },
+                "artmix": {
+                  "user": "resonant_recipe_art_mix",
+                  "value": 0.5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1002,
+      "name": "Pure clock",
+      "parallaxDepth": "0 0",
+      "anchor": "none",
+      "origin": "0 0 0",
+      "scale": "1 1 1",
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "text": {
+        "script": "'use strict';\nconst theme = 12;\nconst dateLine = false;\nconst mono = 'fonts/RobotoMono-Regular.ttf';\nconst arabic = 'fonts/resonant_kit/NotoSansArabic-Regular.ttf';\nlet lastFont;\nlet lastViewport;\nlet lastMinute;\nlet lastText;\n\nif (theme === 10) {\n    engine.registerAsset(mono);\n    engine.registerAsset(arabic);\n}\n\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    const localized = theme === 10 && engine.userProperties.resonant_terminal_digits === 'arabic';\n    const font = localized ? arabic : mono;\n    if (lastFont !== font) {\n        thisLayer.font = font;\n        lastFont = font;\n    }\n\n    const c = engine.canvasSize;\n    const d = engine.screenResolution;\n    const key = [c.x, c.y, d.x, d.y].join();\n    if (key !== lastViewport) {\n        lastViewport = key;\n        const zoom = Math.max(d.x / c.x, d.y / c.y) || 1;\n        const w = Math.min(c.x, d.x / zoom);\n        const h = Math.min(c.y, d.y / zoom);\n        const s = Math.min(w / 960, h / 540);\n        let x = c.x / 2;\n        let y = c.y / 2;\n        if (theme === 10) {\n            x -= w / 2 - 80 * s;\n            y += (dateLine ? -61 : 34) * s;\n        } else if (theme === 11) {\n            x += w / 2 - 36 * s;\n            y -= h / 2 - 44 * s;\n        } else if (dateLine) {\n            y -= 42 * s;\n        }\n        thisLayer.scale = new Vec3(s, s, 1);\n        thisLayer.origin = new Vec3(x, y, 0);\n    }\n\n    const current = new Date();\n    const minute = Math.floor(current.getTime() / 60000);\n    const keyText = minute + ':' + localized;\n    if (keyText !== lastMinute) {\n        lastMinute = keyText;\n        const pad = n => String(n).padStart(2, '0');\n        const text = dateLine ? [current.getFullYear(), pad(current.getMonth() + 1), pad(current.getDate())].join('-')\n            : pad(current.getHours()) + ':' + pad(current.getMinutes());\n        // Wallpaper Engine reverses these Arabic-Indic numeric runs before drawing.\n        // Supply the fixed numeric fields in reverse so the display keeps HH:MM and YYYY-MM-DD.\n        lastText = localized ? [...text].reverse().join('').replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) : text;\n    }\n    return lastText;\n}\n\n",
+        "value": "20:08"
+      },
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_light",
+        "value": "0.9803921569 0.9803921569 0.9803921569"
+      },
+      "pointsize": 13,
+      "padding": "0 0",
+      "limitrows": true,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "limitwidth": false,
+      "maxwidth": 320,
+      "visible": true
+    },
+    {
+      "id": 1003,
+      "name": "Pure date",
+      "parallaxDepth": "0 0",
+      "anchor": "none",
+      "origin": "0 0 0",
+      "scale": "1 1 1",
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "text": {
+        "script": "'use strict';\nconst theme = 12;\nconst dateLine = true;\nconst mono = 'fonts/RobotoMono-Regular.ttf';\nconst arabic = 'fonts/resonant_kit/NotoSansArabic-Regular.ttf';\nlet lastFont;\nlet lastViewport;\nlet lastMinute;\nlet lastText;\n\nif (theme === 10) {\n    engine.registerAsset(mono);\n    engine.registerAsset(arabic);\n}\n\nexport function init() {\n    return update();\n}\n\nexport function update() {\n    const localized = theme === 10 && engine.userProperties.resonant_terminal_digits === 'arabic';\n    const font = localized ? arabic : mono;\n    if (lastFont !== font) {\n        thisLayer.font = font;\n        lastFont = font;\n    }\n\n    const c = engine.canvasSize;\n    const d = engine.screenResolution;\n    const key = [c.x, c.y, d.x, d.y].join();\n    if (key !== lastViewport) {\n        lastViewport = key;\n        const zoom = Math.max(d.x / c.x, d.y / c.y) || 1;\n        const w = Math.min(c.x, d.x / zoom);\n        const h = Math.min(c.y, d.y / zoom);\n        const s = Math.min(w / 960, h / 540);\n        let x = c.x / 2;\n        let y = c.y / 2;\n        if (theme === 10) {\n            x -= w / 2 - 80 * s;\n            y += (dateLine ? -61 : 34) * s;\n        } else if (theme === 11) {\n            x += w / 2 - 36 * s;\n            y -= h / 2 - 44 * s;\n        } else if (dateLine) {\n            y -= 42 * s;\n        }\n        thisLayer.scale = new Vec3(s, s, 1);\n        thisLayer.origin = new Vec3(x, y, 0);\n    }\n\n    const current = new Date();\n    const minute = Math.floor(current.getTime() / 60000);\n    const keyText = minute + ':' + localized;\n    if (keyText !== lastMinute) {\n        lastMinute = keyText;\n        const pad = n => String(n).padStart(2, '0');\n        const text = dateLine ? [current.getFullYear(), pad(current.getMonth() + 1), pad(current.getDate())].join('-')\n            : pad(current.getHours()) + ':' + pad(current.getMinutes());\n        // Wallpaper Engine reverses these Arabic-Indic numeric runs before drawing.\n        // Supply the fixed numeric fields in reverse so the display keeps HH:MM and YYYY-MM-DD.\n        lastText = localized ? [...text].reverse().join('').replace(/[0-9]/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) : text;\n    }\n    return lastText;\n}\n\n",
+        "value": "2026-12-20"
+      },
+      "horizontalalign": "center",
+      "verticalalign": "center",
+      "color": {
+        "user": "resonant_recipe_light",
+        "value": "0.9803921569 0.9803921569 0.9803921569"
+      },
+      "pointsize": 8,
+      "padding": "0 0",
+      "limitrows": true,
+      "maxrows": 1,
+      "limituseellipsis": false,
+      "limitwidth": false,
+      "maxwidth": 320,
+      "visible": {
+        "user": "resonant_show_date",
+        "value": false
+      }
+    }
+  ],
+  "properties": {
+    "resonant_reduced_motion": {
+      "text": "Reduced motion (suppress flicker)",
+      "type": "bool",
+      "value": true,
+      "order": 301,
+      "index": 201
+    },
+    "resonant_recipe_art_mix": {
+      "text": "Color strength over the video",
+      "type": "slider",
+      "value": 0.5,
+      "order": 40,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "resonant_recipe_base": {
+      "text": "Base color",
+      "type": "color",
+      "value": "0.06274509804 0.06274509804 0.06274509804",
+      "order": 41
+    },
+    "resonant_recipe_light": {
+      "text": "Highlight color",
+      "type": "color",
+      "value": "0.9803921569 0.9803921569 0.9803921569",
+      "order": 42
+    },
+    "resonant_show_date": {
+      "text": "Show date",
+      "type": "bool",
+      "value": false,
+      "order": 43
+    }
+  },
+  "version": 1
+}

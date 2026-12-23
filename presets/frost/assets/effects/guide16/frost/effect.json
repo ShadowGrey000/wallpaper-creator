@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_frost",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/frost.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/frost.json",
+    "shaders/guide16/frost.vert",
+    "shaders/guide16/frost.frag"
+  ]
+}

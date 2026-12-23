@@ -1,0 +1,16 @@
+{
+  "resonant_grain": true,
+  "resonant_grain_strength": 0.14,
+  "resonant_grain_scale": 10,
+  "resonant_reduced_motion": false,
+  "resonant_vhs_enabled": false,
+  "resonant_vhs_intensity": 0.22,
+  "resonant_vhs_speed": 1,
+  "resonant_vhs_distortion": 0.45,
+  "resonant_vhs_chroma_bleed": 0.45,
+  "resonant_recipe_art_mix": 1,
+  "resonant_recipe_base": "0.2196078431 0.1450980392 0.1019607843",
+  "resonant_recipe_accent": "0.8549019608 0.568627451 0.3294117647",
+  "resonant_recipe_light": "0.9764705882 0.8666666667 0.6352941176",
+  "resonant_vintage_scratches": true
+}

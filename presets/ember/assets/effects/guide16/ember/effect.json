@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_ember",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/ember.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/ember.json",
+    "shaders/guide16/ember.vert",
+    "shaders/guide16/ember.frag"
+  ]
+}

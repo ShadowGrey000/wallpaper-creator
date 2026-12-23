@@ -1,0 +1,14 @@
+# Build output
+/rust/target/
+*.exe
+*.pdb
+__pycache__/
+*.pyc
+
+# Personal app data written next to the executable
+/creation-presets.json
+/workshop-notes/
+
+# Local files
+.claude/
+*.lnk

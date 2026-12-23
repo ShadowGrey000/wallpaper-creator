@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "core",
+      "name": "Scene controls",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "dependencies": [],
+      "layers": [],
+      "propertyKeys": [
+        "resonant_reduced_motion"
+      ],
+      "assetPaths": [],
+      "defaults": {
+        "resonant_reduced_motion": true
+      },
+      "required": true
+    },
+    {
+      "id": "cinematic",
+      "name": "Cinematic effects",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "dependencies": [],
+      "layers": [
+        41,
+        341
+      ],
+      "propertyKeys": [
+        "resonant_grain",
+        "resonant_grain_strength",
+        "resonant_grain_scale",
+        "resonant_vhs_enabled",
+        "resonant_vhs_intensity",
+        "resonant_vhs_speed",
+        "resonant_vhs_distortion",
+        "resonant_vhs_chroma_bleed"
+      ],
+      "assetPaths": [
+        "effects/resonant_kit/filmgrain/effect.json",
+        "effects/resonant_kit/vhs/effect.json",
+        "materials/resonant_kit/effects/filmgrain.json",
+        "materials/resonant_kit/effects/vhs.json",
+        "shaders/resonant_kit/effects/filmgrain.frag",
+        "shaders/resonant_kit/effects/filmgrain.vert",
+        "shaders/resonant_kit/effects/vhs.frag",
+        "shaders/resonant_kit/effects/vhs.vert"
+      ],
+      "defaults": {
+        "resonant_grain": false,
+        "resonant_grain_strength": 0.14,
+        "resonant_grain_scale": 10,
+        "resonant_vhs_enabled": false,
+        "resonant_vhs_intensity": 0.22,
+        "resonant_vhs_speed": 1,
+        "resonant_vhs_distortion": 0.45,
+        "resonant_vhs_chroma_bleed": 0.45
+      }
+    },
+    {
+      "id": "vintage-low-motion",
+      "name": "VINTAGE (Low Motion) artwork and layout",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "required": true,
+      "dependencies": [
+        "cinematic"
+      ],
+      "layers": [
+        1000,
+        1002
+      ],
+      "propertyKeys": [
+        "resonant_recipe_art_mix",
+        "resonant_recipe_base",
+        "resonant_recipe_accent",
+        "resonant_recipe_light",
+        "resonant_vintage_scratches"
+      ],
+      "assetPaths": [
+        "shaders/guide16/vintage-low-motion.frag",
+        "shaders/guide16/vintage-low-motion.vert",
+        "materials/guide16/vintage-low-motion.json",
+        "effects/guide16/vintage-low-motion/effect.json",
+        "previews/recipe.png"
+      ],
+      "defaults": {
+        "resonant_recipe_art_mix": 1,
+        "resonant_recipe_base": "0.2196078431 0.1450980392 0.1019607843",
+        "resonant_recipe_accent": "0.8549019608 0.568627451 0.3294117647",
+        "resonant_recipe_light": "0.9764705882 0.8666666667 0.6352941176",
+        "resonant_vintage_scratches": false
+      }
+    }
+  ]
+}

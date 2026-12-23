@@ -1,0 +1,11 @@
+{
+	"passes": [
+		{
+			"shader": "resonant_kit/effects/quote_panel",
+			"blending": "translucent",
+			"cullmode": "nocull",
+			"depthtest": "disabled",
+			"depthwrite": "disabled"
+		}
+	]
+}

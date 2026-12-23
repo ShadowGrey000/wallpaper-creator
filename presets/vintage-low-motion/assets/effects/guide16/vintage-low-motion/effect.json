@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_vintage-low-motion",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/vintage-low-motion.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/vintage-low-motion.json",
+    "shaders/guide16/vintage-low-motion.vert",
+    "shaders/guide16/vintage-low-motion.frag"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "resonant_kit_music_bass",
+  "name": "Bass response",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/resonant_kit/effects/music_bass.json"
+    }
+  ],
+  "dependencies": [
+    "materials/resonant_kit/effects/music_bass.json",
+    "shaders/resonant_kit/effects/music_bass.vert",
+    "shaders/resonant_kit/effects/music_bass.frag"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_nocturne",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/nocturne.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/nocturne.json",
+    "shaders/guide16/nocturne.vert",
+    "shaders/guide16/nocturne.frag"
+  ]
+}

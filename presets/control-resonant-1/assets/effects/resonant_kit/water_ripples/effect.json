@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_water_ripples",
+	"name": "Water ripples",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/water_ripples.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/water_ripples.json",
+		"shaders/resonant_kit/effects/water_ripples.vert",
+		"shaders/resonant_kit/effects/water_ripples.frag"
+	]
+}

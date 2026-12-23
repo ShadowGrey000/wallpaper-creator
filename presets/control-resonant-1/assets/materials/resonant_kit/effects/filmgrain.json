@@ -1,0 +1,11 @@
+{
+	"passes": [
+		{
+			"shader": "resonant_kit/effects/filmgrain",
+			"blending": "normal",
+			"depthtest": "disabled",
+			"depthwrite": "disabled",
+			"cullmode": "nocull"
+		}
+	]
+}

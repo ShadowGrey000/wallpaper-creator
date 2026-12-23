@@ -1,0 +1,24 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_cinematic_lut",
+	"name": "Cinematic LUT",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/cinematic_lut.json",
+			"bind": [
+				{
+					"name": "previous",
+					"index": 0
+				}
+			]
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/cinematic_lut.json",
+		"materials/resonant_kit/effects/lut_table.png",
+		"materials/resonant_kit/effects/lut_table.tex-json",
+		"shaders/resonant_kit/effects/cinematic_lut.vert",
+		"shaders/resonant_kit/effects/cinematic_lut.frag"
+	]
+}

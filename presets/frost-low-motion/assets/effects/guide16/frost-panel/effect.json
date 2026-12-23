@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_frost-panel",
+  "name": "Frost reading panel",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/frost-panel.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/frost-panel.json",
+    "shaders/guide16/frost-panel.vert",
+    "shaders/guide16/frost-panel.frag"
+  ]
+}

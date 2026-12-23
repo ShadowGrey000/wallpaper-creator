@@ -1,0 +1,4 @@
+AURORA
+Original procedural artwork and layout for Wallpaper Creator.
+Reused runtime modules and shaders from the bundled CONTROL Resonant 1 kit.
+Bundled Arabic typefaces are distributed under their included SIL OFL notices.

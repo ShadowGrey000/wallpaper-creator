@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_rain_glass",
+	"name": "Rain on glass",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/rain_glass.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/rain_glass.json",
+		"shaders/resonant_kit/effects/rain_glass.vert",
+		"shaders/resonant_kit/effects/rain_glass.frag"
+	]
+}
