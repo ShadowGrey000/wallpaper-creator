@@ -8,25 +8,40 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: rust
+    shell: bash
+
 jobs:
   test:
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: rust
-        shell: bash
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: choco install ffmpeg -y --no-progress
+      - run: cargo test --locked --no-run
+      - run: cargo test --locked
+        timeout-minutes: 15
+
+  scenes:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
       - run: choco install ffmpeg -y --no-progress
-      - run: cargo test --locked
       - run: cargo build --release --locked
       - name: Scene runtime tests
+        timeout-minutes: 10
         run: |
           for file in tests/*.cjs; do
             [ "$file" = tests/clocks.cjs ] && continue
@@ -34,9 +49,11 @@ jobs:
             node "$file"
           done
       - name: Clock tests on a built project
+        timeout-minutes: 5
         run: |
           ffmpeg -v error -f lavfi -i testsrc2=s=1280x720:r=30:d=2 clip.mp4
           node tests/clocks.cjs "$(target/release/wallpaper-creator.exe --build clip.mp4 out | tr -d '\r')"
       - name: Workshop editor helper
+        timeout-minutes: 5
         shell: pwsh
         run: tests/workshop-editor.ps1

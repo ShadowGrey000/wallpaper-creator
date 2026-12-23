@@ -321,6 +321,7 @@ pub fn duplicate(project: &Path, destination: &Path) -> Result<PathBuf> {
 pub(super) fn duplicate_with(
     project: &Path, destination: &Path, review: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<PathBuf> {
+    let given = project.parent().map(Path::to_path_buf);
     let project = canonical(project)?;
     ensure!(
         project
@@ -339,7 +340,13 @@ pub(super) fn duplicate_with(
         .tempdir_in(&destination)?;
     let copy = stage.path().join("project");
     copy_tree(source, &copy, true, true)?;
-    let source = source.to_string_lossy().replace('\\', "/");
+    // The files may name the folder as it was opened: a short 8.3 name, a link or a mapped drive.
+    let sources = [Some(source.to_path_buf()), given]
+        .into_iter()
+        .flatten()
+        .map(|folder| folder.to_string_lossy().replace('\\', "/"))
+        .filter(|folder| !folder.is_empty())
+        .collect::<Vec<_>>();
     let mut title = None;
     walk(&copy, |path, meta| {
         let name = path
@@ -369,7 +376,9 @@ pub(super) fn duplicate_with(
             Err(_) => return Ok(()),
         };
         let original = json.clone();
-        rewrite_paths(&mut json, &source);
+        for source in &sources {
+            rewrite_paths(&mut json, source);
+        }
         if is_project {
             let object = json
                 .as_object_mut()
@@ -521,6 +530,17 @@ mod tests {
         let second = duplicate(&path, &destination)?;
         assert_ne!(first, second);
         assert_eq!(fs::read(&path)?, before);
+        // Paths written with another spelling of the same folder become relative too.
+        let alias = scratch.path().join("copies/../source");
+        write_json(
+            &source.join("extra.json"),
+            &json!({"font": alias.join("fonts/test.ttf")}),
+        )?;
+        let aliased = duplicate(&alias.join("project.json"), &destination)?;
+        assert_eq!(
+            read_json(&aliased.with_file_name("extra.json"))?["font"],
+            "fonts/test.ttf"
+        );
         let copied = read_json(&first)?;
         assert!(copied.get("projectId").is_none() && copied.get("publishingNotes").is_none());
         assert_eq!(copied["description"], "Public description");

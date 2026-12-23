@@ -350,6 +350,10 @@ pub(crate) fn ffmpeg_tool(key: &str, name: &str) -> Command {
     command(filename)
 }
 
+/// FFmpeg 9.1's default AAC coder (`nmr`), and `twoloop` with it, can search forever on mono
+/// sound with silent gaps, which leaves the build stuck at "Encoding". `fast` doesn't search.
+const AAC_CODER: &str = "fast";
+
 pub(crate) fn ffmpeg() -> Command {
     ffmpeg_tool("WALLPAPER_CREATOR_FFMPEG", "ffmpeg")
 }
@@ -1005,6 +1009,8 @@ fn encode_range(
                 "1:a:0",
                 "-c:a",
                 "aac",
+                "-aac_coder",
+                AAC_CODER,
                 "-b:a",
                 &format!("{}k", options.audio_bitrate.unwrap_or(192)),
             ]);
@@ -1156,6 +1162,8 @@ fn encode_range(
             process.args([
                 "-c:a",
                 "aac",
+                "-aac_coder",
+                AAC_CODER,
                 "-b:a",
                 &format!("{}k", options.audio_bitrate.unwrap_or(192)),
             ]);
