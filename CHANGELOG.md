@@ -20,4 +20,6 @@ First public release.
 - Very large pictures no longer crash the preview.
 - Saved creation presets drop a crop that doesn't fit the new video.
 - Settings in a `--build` request win over the preset's values.
+- Builds no longer freeze at "Encoding" with FFmpeg 9.1 and some mono sound.
+- Duplicating a project opened through a link or short folder name keeps its files independent.
 - The performance page no longer rereads the kit on every frame.
