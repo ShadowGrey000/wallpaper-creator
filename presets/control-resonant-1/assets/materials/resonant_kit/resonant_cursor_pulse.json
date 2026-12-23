@@ -1,0 +1,17 @@
+{
+	"passes": [
+		{
+			"shader": "resonant_kit/resonant_cursor",
+			"blending": "translucent",
+			"combos": {
+				"CLICK_PULSE": 1
+			},
+			"cullmode": "nocull",
+			"depthtest": "disabled",
+			"depthwrite": "disabled",
+			"textures": [
+				"util/white"
+			]
+		}
+	]
+}

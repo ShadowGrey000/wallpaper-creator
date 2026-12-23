@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_orbit",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/orbit.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/orbit.json",
+    "shaders/guide16/orbit.vert",
+    "shaders/guide16/orbit.frag"
+  ]
+}

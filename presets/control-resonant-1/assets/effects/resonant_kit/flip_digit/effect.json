@@ -1,0 +1,22 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_flip_digit",
+	"name": "Flip digit card",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/flip_digit.json",
+			"bind": [
+				{
+					"name": "previous",
+					"index": 0
+				}
+			]
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/flip_digit.json",
+		"shaders/resonant_kit/effects/flip_digit.vert",
+		"shaders/resonant_kit/effects/flip_digit.frag"
+	]
+}

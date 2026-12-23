@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_crt",
+	"name": "CRT display",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/crt.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/crt.json",
+		"shaders/resonant_kit/effects/crt.vert",
+		"shaders/resonant_kit/effects/crt.frag"
+	]
+}

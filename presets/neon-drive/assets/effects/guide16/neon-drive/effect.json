@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_neon-drive",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/neon-drive.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/neon-drive.json",
+    "shaders/guide16/neon-drive.vert",
+    "shaders/guide16/neon-drive.frag"
+  ]
+}

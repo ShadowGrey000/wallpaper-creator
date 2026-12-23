@@ -1,0 +1,1646 @@
+{
+  "assets": [
+    "effects/guide16/neon-drive/effect.json",
+    "effects/resonant_kit/clock_face/effect.json",
+    "effects/resonant_kit/clock_motion/effect.json",
+    "effects/resonant_kit/resonant_text/effect.json",
+    "fonts/resonant_kit/Amiri-OFL.txt",
+    "fonts/resonant_kit/Amiri-Regular.ttf",
+    "fonts/resonant_kit/ArefRuqaa-OFL.txt",
+    "fonts/resonant_kit/ArefRuqaa-Regular.ttf",
+    "fonts/resonant_kit/Lalezar-OFL.txt",
+    "fonts/resonant_kit/Lalezar-Regular.ttf",
+    "fonts/resonant_kit/Noto-Arabic-OFL.txt",
+    "fonts/resonant_kit/NotoKufiArabic-Regular.ttf",
+    "fonts/resonant_kit/NotoNaskhArabic-Regular.ttf",
+    "fonts/resonant_kit/NotoSansArabic-Regular.ttf",
+    "fonts/resonant_kit/Tajawal-OFL.txt",
+    "fonts/resonant_kit/Tajawal-Regular.ttf",
+    "materials/guide16/neon-drive.json",
+    "materials/resonant_kit/effects/clock_face.json",
+    "materials/resonant_kit/effects/clock_motion.json",
+    "materials/resonant_kit/effects/resonant_text.json",
+    "materials/resonant_kit/resonant_visualizer_bar.json",
+    "models/resonant_kit/resonant_visualizer_bar.json",
+    "previews/recipe.png",
+    "shaders/guide16/neon-drive.frag",
+    "shaders/guide16/neon-drive.vert",
+    "shaders/resonant_kit/effects/clock_face.frag",
+    "shaders/resonant_kit/effects/clock_face.vert",
+    "shaders/resonant_kit/effects/clock_motion.frag",
+    "shaders/resonant_kit/effects/clock_motion.vert",
+    "shaders/resonant_kit/effects/resonant_text.frag",
+    "shaders/resonant_kit/effects/resonant_text.vert",
+    "shaders/resonant_kit/resonant_visualizer_bar.frag",
+    "shaders/resonant_kit/resonant_visualizer_bar.vert"
+  ],
+  "baseCanvas": {
+    "height": 1440,
+    "width": 2560
+  },
+  "layers": [
+    {
+      "id": 1000,
+      "name": "Recipe artwork",
+      "image": "models/util/fullscreenlayer.json",
+      "parallaxDepth": "0 0",
+      "visible": true,
+      "effects": [
+        {
+          "id": 1001,
+          "file": "effects/guide16/neon-drive/effect.json",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "artmix": {
+                  "user": "resonant_recipe_art_mix",
+                  "value": 0.6
+                },
+                "base": {
+                  "user": "resonant_recipe_base",
+                  "value": "0.09411764706 0.05098039216 0.2196078431"
+                },
+                "view": {
+                  "script": "'use strict';\nexport function update() {\n    const canvas = engine.canvasSize;\n    const screen = engine.screenResolution;\n    const fill = Math.max(screen.x / canvas.x, screen.y / canvas.y) || 1;\n    const w = Math.min(canvas.x, screen.x / fill);\n    const h = Math.min(canvas.y, screen.y / fill);\n    const short = Math.min(w, h);\n    return short > 0 ? new Vec4(w / canvas.x, h / canvas.y, w / short, h / short)\n        : new Vec4(1, 1, 1, 1);\n}\n",
+                  "value": "1 1 1 1"
+                },
+                "accent": {
+                  "user": "resonant_recipe_accent",
+                  "value": "0.9960784314 0.2784313725 0.7294117647"
+                },
+                "light": {
+                  "user": "resonant_recipe_light",
+                  "value": "0.2862745098 0.9411764706 1"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "alpha": {
+        "script": "'use strict';\n\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\n\nconst barModel = engine.registerAsset('models/resonant_kit/resonant_visualizer_bar.json');\nconst audio = typeof engine.registerAudioBuffers === 'function'\n\t? engine.registerAudioBuffers(engine.AUDIO_RESOLUTION_64 || 64)\n\t: null;\n\nconst MAX_BINS = 128;\nconst segments = [];\nconst smoothed = new Array(MAX_BINS).fill(0);\n\nlet enabled = false;\nlet mode = 'bars';\nlet bins = 48;\nlet position = 'bottom';\nlet scaleSetting = 1;\nlet heightSetting = 180;\nlet sensitivity = 1.2;\nlet smoothing = 0.72;\nlet opacity = 0.85;\nlet tint = new Vec3(1, 0, 0);\nlet offsetX = 0;\nlet offsetY = 0;\n\nfunction modeLabel(value) {\n\tif (value === 'ring') return 'Spectrum ring';\n\tif (value === 'line') return 'Spectrum thin line';\n\treturn 'Spectrum bars';\n}\n\nfunction supportsTrueWaveform(buffer) {\n\treturn Boolean(buffer && Array.isArray(buffer.timeDomain) && buffer.timeDomain.length > 0);\n}\n\nfunction clampBins(value) {\n\tconst rounded = Math.round(Number(value) || 48);\n\treturn Math.max(16, Math.min(MAX_BINS, rounded));\n}\n\nfunction resampleBins(source, count) {\n\tconst n = clampBins(count);\n\tconst out = new Array(n);\n\tif (!source || source.length === 0) {\n\t\tout.fill(0);\n\t\treturn out;\n\t}\n\tconst last = source.length - 1;\n\tfor (let i = 0; i < n; i++) {\n\t\tconst pos = n === 1 ? 0 : (i / (n - 1)) * last;\n\t\tconst low = Math.floor(pos);\n\t\tconst high = Math.min(last, low + 1);\n\t\tconst frac = pos - low;\n\t\tconst raw = (Number(source[low]) || 0) * (1 - frac) + (Number(source[high]) || 0) * frac;\n\t\tout[i] = Math.max(0, Math.min(1, raw));\n\t}\n\treturn out;\n}\n\nfunction hideAll() {\n\tfor (const segment of segments) segment.visible = false;\n}\n\nfunction ensureSegments(count) {\n\twhile (segments.length < count) {\n\t\tconst segment = thisScene.createLayer(barModel, IScene.BEFORE);\n\t\tif (!segment) break;\n\t\tsegment.visible = false;\n\t\tsegment.parallaxDepth = new Vec2(0, 0);\n\t\tsegment.color = tint;\n\t\tsegments.push(segment);\n\t}\n}\n\nfunction apply(props) {\n\tif ('visualizer_enabled' in props) enabled = Boolean(props.visualizer_enabled);\n\tif ('visualizer_mode' in props) mode = props.visualizer_mode || 'bars';\n\tif ('visualizer_bins' in props) bins = clampBins(props.visualizer_bins);\n\tif ('visualizer_position' in props) position = props.visualizer_position || 'bottom';\n\tif ('visualizer_scale' in props) scaleSetting = Math.max(0.3, Math.min(2, Number(props.visualizer_scale) || 1));\n\tif ('visualizer_height' in props) heightSetting = Math.max(40, Math.min(480, Number(props.visualizer_height) || 180));\n\tif ('visualizer_sensitivity' in props) sensitivity = Math.max(0.2, Math.min(4, Number(props.visualizer_sensitivity) || 1.2));\n\tif ('visualizer_smoothing' in props) smoothing = Math.max(0, Math.min(0.95, Number(props.visualizer_smoothing) || 0));\n\tif ('visualizer_opacity' in props) opacity = Math.max(0, Math.min(1, Number(props.visualizer_opacity) || 0));\n\tif ('visualizer_offset_x' in props) offsetX = Number(props.visualizer_offset_x) || 0;\n\tif ('visualizer_offset_y' in props) offsetY = Number(props.visualizer_offset_y) || 0;\n\tif ('visualizer_color' in props) {\n\t\ttint = props.visualizer_color;\n\t\tfor (const segment of segments) segment.color = tint;\n\t}\n\tif (!enabled || opacity <= 0) hideAll();\n}\n\nfunction sampleSpectrum() {\n\tif (!audio || !audio.left || audio.left.length === 0) return new Array(bins).fill(0);\n\tconst left = audio.left;\n\tconst right = audio.right && audio.right.length === left.length ? audio.right : left;\n\tconst mono = new Array(left.length);\n\tfor (let i = 0; i < left.length; i++) {\n\t\tmono[i] = 0.5 * ((Number(left[i]) || 0) + (Number(right[i]) || 0));\n\t}\n\treturn resampleBins(mono, bins);\n}\n\nexport function init() {\n\tapply(kitProperties(engine.userProperties));\n\treturn 0;\n}\n\nexport function applyUserProperties(changed) {\n\tapply(kitProperties(changed));\n}\n\nexport function resizeScreen() {\n\t// Layout adapts from engine.screenResolution and engine.canvasSize each update.\n}\n\nexport function update() {\n\tshared.resonantKitVisualizerInfo = {\n\t\tlabel: modeLabel(mode),\n\t\tbins: bins,\n\t\tmode: mode,\n\t\twaveformAvailable: supportsTrueWaveform(audio),\n\t};\n\tif (!enabled || opacity <= 0) {\n\t\thideAll();\n\t\treturn 0;\n\t}\n\n\tconst raw = sampleSpectrum();\n\tconst dt = Math.max(0, Math.min(0.2, engine.frametime || 0.016));\n\tconst smoothFactor = Math.pow(smoothing, dt * 60);\n\tfor (let i = 0; i < bins; i++) {\n\t\tconst target = Math.max(0, Math.min(1, raw[i] * sensitivity));\n\t\tconst next = target > smoothed[i]\n\t\t\t? target\n\t\t\t: smoothed[i] * smoothFactor + target * (1 - smoothFactor);\n\t\tsmoothed[i] = next < 0.0005 ? 0 : Math.min(1, next);\n\t}\n\tfor (let i = bins; i < MAX_BINS; i++) smoothed[i] = 0;\n\n\tensureSegments(bins);\n\tconst canvas = engine.canvasSize;\n\tconst screen = engine.screenResolution;\n\tconst fill = Math.max(screen.x / Math.max(canvas.x, 1), screen.y / Math.max(canvas.y, 1));\n\tconst viewW = fill > 0 ? Math.min(canvas.x, screen.x / fill) : canvas.x;\n\tconst viewH = fill > 0 ? Math.min(canvas.y, screen.y / fill) : canvas.y;\n\tconst viewLeft = (canvas.x - viewW) / 2;\n\tconst viewBottom = (canvas.y - viewH) / 2;\n\tconst centerX = canvas.x / 2 + offsetX;\n\tconst centerY = (position === 'top'\n\t\t? viewBottom + viewH * 0.78\n\t\t: position === 'center'\n\t\t\t? canvas.y / 2\n\t\t\t: viewBottom + viewH / 3) - offsetY;\n\n\tif (mode === 'ring') {\n\t\tconst minAxis = Math.min(viewW, viewH);\n\t\tconst baseR = minAxis * 0.19 * scaleSetting;\n\t\tconst maxLen = Math.min(minAxis * 0.22, heightSetting * scaleSetting);\n\t\tconst barThick = Math.max(2, (2 * Math.PI * baseR / bins) * 0.56);\n\t\tfor (let i = 0; i < segments.length; i++) {\n\t\t\tconst segment = segments[i];\n\t\t\tif (i >= bins) {\n\t\t\t\tsegment.visible = false;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tconst angle = (i / bins) * 2 * Math.PI;\n\t\t\tconst len = 6 + smoothed[i] * maxLen;\n\t\t\tconst midR = baseR + len * 0.5;\n\t\t\tsegment.visible = true;\n\t\t\tsegment.color = tint;\n\t\t\tsegment.origin = new Vec3(centerX + Math.cos(angle) * midR, centerY + Math.sin(angle) * midR, 0);\n\t\t\tsegment.angles = new Vec3(0, 0, angle * 180 / Math.PI);\n\t\t\tsegment.scale = new Vec3(len / 64, barThick / 64, 1);\n\t\t\tsegment.alpha = opacity * (0.45 + 0.55 * smoothed[i]);\n\t\t}\n\t} else if (mode === 'line') {\n\t\tconst spanW = Math.min(viewW * 0.84, viewW * 0.84 * scaleSetting);\n\t\tconst startX = centerX - spanW * 0.5;\n\t\tconst baseY = centerY - heightSetting * scaleSetting * 0.3;\n\t\tconst maxH = Math.min(viewH * 0.12, heightSetting * scaleSetting);\n\t\tconst thickness = Math.max(2.5, 4 * scaleSetting);\n\t\tfor (let i = 0; i < segments.length; i++) {\n\t\t\tconst segment = segments[i];\n\t\t\tif (i >= bins - 1) {\n\t\t\t\tsegment.visible = false;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tconst x0 = startX + (i / (bins - 1)) * spanW;\n\t\t\tconst y0 = baseY + smoothed[i] * maxH;\n\t\t\tconst x1 = startX + ((i + 1) / (bins - 1)) * spanW;\n\t\t\tconst y1 = baseY + smoothed[i + 1] * maxH;\n\t\t\tconst dx = x1 - x0;\n\t\t\tconst dy = y1 - y0;\n\t\t\tconst span = Math.max(1, Math.hypot(dx, dy));\n\t\t\tsegment.visible = true;\n\t\t\tsegment.color = tint;\n\t\t\tsegment.origin = new Vec3((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0);\n\t\t\tsegment.angles = new Vec3(0, 0, Math.atan2(dy, dx) * 180 / Math.PI);\n\t\t\tsegment.scale = new Vec3((span + thickness * 0.4) / 64, thickness / 64, 1);\n\t\t\tsegment.alpha = opacity;\n\t\t}\n\t} else {\n\t\tconst spanW = Math.min(viewW * 0.84, viewW * 0.84 * scaleSetting);\n\t\tconst step = spanW / bins;\n\t\tconst startX = centerX - spanW * 0.5 + step * 0.5;\n\t\tconst barW = Math.max(2, step * 0.68);\n\t\tconst baseY = centerY - heightSetting * scaleSetting * 0.35;\n\t\tconst maxH = Math.min(viewH * 0.12, heightSetting * scaleSetting);\n\t\tfor (let i = 0; i < segments.length; i++) {\n\t\t\tconst segment = segments[i];\n\t\t\tif (i >= bins) {\n\t\t\t\tsegment.visible = false;\n\t\t\t\tcontinue;\n\t\t\t}\n\t\t\tconst h = 4 + smoothed[i] * maxH;\n\t\t\tsegment.visible = true;\n\t\t\tsegment.color = tint;\n\t\t\tsegment.origin = new Vec3(startX + i * step, baseY + h * 0.5, 0);\n\t\t\tsegment.angles = new Vec3(0, 0, 0);\n\t\t\tsegment.scale = new Vec3(barW / 64, h / 64, 1);\n\t\t\tsegment.alpha = opacity * (0.4 + 0.6 * smoothed[i]);\n\t\t}\n\t}\n\n\treturn 0;\n}\n",
+        "value": 0
+      },
+      "angles": "0 0 0",
+      "color": {
+        "user": "resonant_visualizer_color",
+        "value": "1 0 0"
+      },
+      "disablepropagation": false,
+      "id": 107,
+      "image": "models/resonant_kit/resonant_visualizer_bar.json",
+      "name": "Audio spectrum",
+      "origin": "1280 240 0",
+      "parallaxDepth": "0 0",
+      "scale": "1 1 1",
+      "size": "64 64",
+      "visible": {
+        "user": "resonant_visualizer_enabled",
+        "value": false
+      }
+    },
+    {
+      "alpha": {
+        "user": "resonant_clock_opacity",
+        "value": 1
+      },
+      "anchor": "bottomright",
+      "angles": "0 0 0",
+      "color": {
+        "user": "resonant_clock_color",
+        "value": "0.66 0.86 0.91"
+      },
+      "disablepropagation": false,
+      "effects": [
+        {
+          "file": "effects/resonant_kit/resonant_text/effect.json",
+          "id": 64,
+          "name": "Text styling",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "shape": {
+                  "script": "'use strict';\n\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\n\nconst key = 'clock';\n\nlet props;\nlet shape;\nlet pulseSpeed = 0;\n\nfunction configure() {\n\tconst preset = props[key + '_effect'] || 'none';\n\tconst strength = props[key + '_effect_strength'] || 1;\n\tconst shadow = preset === 'shadow';\n\tconst neon = preset === 'neon';\n\tconst outline = preset === 'outline';\n\tconst blur = (outline ? 0 : shadow ? 3 : neon ? 11 : 7) * strength;\n\tconst edge = (outline ? 2 : neon ? 1 : 0) * strength;\n\tconst offset = shadow ? props[key + '_shadow_distance'] * strength : 0;\n\tpulseSpeed = preset === 'pulse' ? props[key + '_pulse_speed'] : 0;\n\tshape = new Vec4(blur, edge, offset, preset === 'none' ? 0 : shadow ? 0.85 : 1);\n}\n\nexport function init() {\n\tprops = Object.assign({}, kitProperties(engine.userProperties));\n\tconfigure();\n\treturn update();\n}\n\nexport function applyUserProperties(changed) {\n\tchanged = kitProperties(changed);\n\tObject.assign(props, changed);\n\tif (key + '_effect' in changed || key + '_effect_strength' in changed\n\t\t|| key + '_shadow_distance' in changed || key + '_pulse_speed' in changed) configure();\n}\n\nexport function update() {\n\tif (pulseSpeed) {\n\t\tshape.w = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(engine.runtime * pulseSpeed * 2 * Math.PI));\n\t}\n\treturn shape;\n}\n",
+                  "value": "0 0 0 0"
+                },
+                "tint": {
+                  "script": "'use strict';\n\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\n\nconst key = 'clock';\nconst colorKey = 'clock_color';\n\nlet props;\n\nfunction tint() {\n\tconst preset = props[key + '_effect'];\n\tif (props[key + '_effect_custom_color']) return props[key + '_effect_color'];\n\treturn preset === 'shadow' || preset === 'outline' ? new Vec3(0, 0, 0) : props[colorKey];\n}\n\nexport function init() {\n\tprops = Object.assign({}, kitProperties(engine.userProperties));\n\treturn tint();\n}\n\nexport function applyUserProperties(changed) {\n\tchanged = kitProperties(changed);\n\tObject.assign(props, changed);\n}\n\nexport function update() {\n\treturn tint();\n}\n",
+                  "value": "1 1 1"
+                }
+              },
+              "id": 70
+            }
+          ],
+          "visible": {
+            "script": "'use strict';\n\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\n\nconst key = 'clock';\n\nlet enabled;\n\nfunction apply(props) {\n\tif (key + '_effect' in props) enabled = props[key + '_effect'] !== 'none';\n}\n\nexport function init() {\n\tapply(kitProperties(engine.userProperties));\n\treturn enabled;\n}\n\nexport function applyUserProperties(changed) {\n\tchanged = kitProperties(changed);\n\tapply(changed);\n}\n\nexport function update() {\n\treturn enabled;\n}\n",
+            "value": false
+          }
+        },
+        {
+          "id": 318,
+          "file": "effects/resonant_kit/clock_motion/effect.json",
+          "name": "Clock Motion",
+          "passes": [
+            {
+              "constantshadervalues": {
+                "motion": {
+                  "script": "/*CLOCK_MOTION*/",
+                  "value": "0 1 0 0"
+                }
+              }
+            }
+          ],
+          "visible": {
+            "value": false,
+            "script": "export function update() {\n    const p = engine.userProperties;\n    const mode = p.resonant_clock_digit_motion;\n    return Boolean(mode && mode !== 'instant' && !p.resonant_reduced_motion &&\n        shared.resonantClockMotion && shared.resonantClockMotion.at >= 0 &&\n        engine.runtime - shared.resonantClockMotion.at < 0.28);\n}\n"
+          }
+        }
+      ],
+      "font": "fonts/RobotoMono-Regular.ttf",
+      "horizontalalign": "right",
+      "opaquebackground": {
+        "user": "resonant_clock_palette_panel",
+        "value": false
+      },
+      "backgroundcolor": {
+        "user": "resonant_clock_palette_panel_color",
+        "value": "0 0 0"
+      },
+      "backgroundbrightness": 1,
+      "id": 44,
+      "limitrows": false,
+      "limituseellipsis": false,
+      "limitwidth": false,
+      "maxrows": 1,
+      "maxwidth": 500,
+      "name": "Local clock",
+      "origin": {
+        "script": "'use strict';\n\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\n\nconst key = 'clock';\nconst fonts = {\n\t'mono': {path: 'fonts/RobotoMono-Regular.ttf', arabic: false, latin: true},\n\t'sans': {path: 'fonts/NotoSans-Regular.ttf', arabic: false, latin: true},\n\t'alcubierre': {path: 'fonts/Alcubierre.otf', arabic: false, latin: true},\n\t'atami': {path: 'fonts/Atami-Regular.otf', arabic: false, latin: true},\n\t'monofur': {path: 'fonts/Monofur-PK7og.ttf', arabic: false, latin: true},\n\t'operator': {path: 'fonts/8bitOperatorPlus8-Regular.ttf', arabic: false, latin: true},\n\t'arabic-sans': {path: 'fonts/resonant_kit/NotoSansArabic-Regular.ttf', arabic: true, latin: false},\n\t'arabic-naskh': {path: 'fonts/resonant_kit/NotoNaskhArabic-Regular.ttf', arabic: true, latin: false},\n\t'arabic-kufi': {path: 'fonts/resonant_kit/NotoKufiArabic-Regular.ttf', arabic: true, latin: false},\n\t'arabic-amiri': {path: 'fonts/resonant_kit/Amiri-Regular.ttf', arabic: true, latin: true},\n\t'arabic-aref': {path: 'fonts/resonant_kit/ArefRuqaa-Regular.ttf', arabic: true, latin: true},\n\t'arabic-lalezar': {path: 'fonts/resonant_kit/Lalezar-Regular.ttf', arabic: true, latin: true},\n\t'arabic-tajawal': {path: 'fonts/resonant_kit/Tajawal-Regular.ttf', arabic: true, latin: true}\n};\n\nengine.registerAsset('fonts/RobotoMono-Regular.ttf');\nengine.registerAsset('fonts/NotoSans-Regular.ttf');\nengine.registerAsset('fonts/Alcubierre.otf');\nengine.registerAsset('fonts/Atami-Regular.otf');\nengine.registerAsset('fonts/Monofur-PK7og.ttf');\nengine.registerAsset('fonts/8bitOperatorPlus8-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/NotoSansArabic-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/NotoNaskhArabic-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/NotoKufiArabic-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/Amiri-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/ArefRuqaa-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/Lalezar-Regular.ttf');\nengine.registerAsset('fonts/resonant_kit/Tajawal-Regular.ttf');\n\nlet props;\nlet frame;\nlet anchor;\nlet x;\nlet availableWidth;\nlet nextLayout = 0;\nlet origin;\nlet metrics;\nlet lastQuote;\n\nfunction dragState() {\n\tif (!shared.resonantKitWidgetDrag) {\n\t\tshared.resonantKitWidgetDrag = { activeKey: null, lastKey: null, startWorld: null, startOffset: null, originalOffset: null, overrides: {} };\n\t}\n\treturn shared.resonantKitWidgetDrag;\n}\n\nfunction currentOffset() {\n\tconst d = dragState();\n\tif (d.overrides && d.overrides[key]) return d.overrides[key];\n\treturn { x: Number(props[key + '_offset_x']) || 0, y: Number(props[key + '_offset_y']) || 0 };\n}\n\nfunction updateFont() {\n\tconst title = shared.resonantKitQuoteText || props.title_text || '';\n\tconst dateHasWords = ['day-first', 'month-first', 'iso'].indexOf(props.date_format) === -1;\n\tconst arabic = key === 'title' ? /[\\u0600-\\u06ff]/.test(title)\n\t\t: key === 'clock' ? props.clock_digits === 'arabic' : props.date_language === 'arabic';\n\tconst latin = key === 'title' ? /[A-Za-z]/.test(title)\n\t\t: !arabic && (key === 'clock' ? props.clock_24h === false : dateHasWords);\n\n\tlet font = fonts[props[key + '_font']] || fonts.mono;\n\tif (arabic && latin && (!font.arabic || !font.latin)) font = fonts['arabic-tajawal'];\n\telse if (arabic && !font.arabic) font = fonts['arabic-sans'];\n\telse if (latin && !font.latin) font = fonts.mono;\n\tif (thisLayer.font !== font.path) thisLayer.font = font.path;\n}\n\nfunction clamp(value, lower, upper) {\n\treturn Math.max(lower, Math.min(upper, value));\n}\n\n\nfunction letterboxSafeInset(width, height) {\n\tif (!props.letterbox_enabled || props.letterbox_safe_region === false || width <= 0 || height <= 0) {\n\t\treturn { barX: 0, barY: 0 };\n\t}\n\tconst mode = props.letterbox_mode || '2.39:1';\n\tlet target = 0;\n\tif (mode === '2.39:1') target = 2.39;\n\telse if (mode === '2.35:1') target = 2.35;\n\telse if (mode === '2.00:1') target = 2.0;\n\telse if (mode === '1.85:1') target = 1.85;\n\telse if (mode === '16:9') target = 16 / 9;\n\telse if (mode === '4:3') target = 4 / 3;\n\tconst current = width / height;\n\tlet barX = 0;\n\tlet barY = 0;\n\tif (target > 0.01) {\n\t\tif (target > current + 0.0005) barY = clamp(0.5 * (1 - current / target), 0, 0.45);\n\t\telse if (target < current - 0.0005) barX = clamp(0.5 * (1 - target / current), 0, 0.45);\n\t} else {\n\t\tbarY = clamp((Number(props.letterbox_percent) || 0) / 100, 0, 0.45);\n\t}\n\treturn { barX, barY };\n}\n\nfunction configurePosition(screen = engine.screenResolution) {\n\tconst canvas = engine.canvasSize;\n\tif (canvas.x <= 0 || canvas.y <= 0) return;\n\tconst fill = Math.max(screen.x / canvas.x, screen.y / canvas.y);\n\tconst width = fill > 0 ? Math.min(canvas.x, screen.x / fill) : canvas.x;\n\tconst height = fill > 0 ? Math.min(canvas.y, screen.y / fill) : canvas.y;\n\tconst lb = letterboxSafeInset(width, height);\n\tconst insetX = width * lb.barX;\n\tconst insetY = height * lb.barY;\n\tframe = {\n\t\tleft: (canvas.x - width) / 2 + insetX,\n\t\tright: (canvas.x + width) / 2 - insetX,\n\t\twidth: Math.max(64, width - 2 * insetX),\n\t\tbottom: (canvas.y - height) / 2 + insetY,\n\t\ttop: (canvas.y + height) / 2 - insetY,\n\t\tcenterY: canvas.y / 2,\n\t\theight: Math.max(64, height - 2 * insetY)\n\t};\n\tshared.resonantKitLetterboxSafe = { barX: lb.barX, barY: lb.barY, left: frame.left, right: frame.right, bottom: frame.bottom, top: frame.top };\n\tanchor = props[key + '_position'] || 'bottomright';\n\tconst left = anchor.indexOf('left') !== -1;\n\tconst right = anchor.indexOf('right') !== -1;\n\tconst margin = Math.min(88, width * 0.12);\n\tconst innerLeft = frame.left + margin / 2;\n\tconst innerRight = frame.right - margin / 2;\n\tconst baseX = left ? frame.left + margin : right ? frame.right - margin : canvas.x / 2;\n\tconst off = currentOffset();\n\tx = clamp(baseX + off.x, frame.left + margin, frame.right - margin);\n\tconst room = left ? innerRight - x : right ? x - innerLeft : 2 * Math.min(x - innerLeft, innerRight - x);\n\tavailableWidth = Math.max(64, Math.min(room, key === 'title' ? width * (props.title_width || 75) / 100 : room));\n\tconst alignment = left ? 'left' : right ? 'right' : 'center';\n\tconst wrap = key === 'date' || (key === 'title' && (props.title_layout !== 'fit' || props.quote_autofit));\n\tconst maxwidth = Math.max(32, Math.floor(availableWidth - 32));\n\n\tthisLayer.anchor = 'none';\n\tif (thisLayer.horizontalalign !== alignment) thisLayer.horizontalalign = alignment;\n\tif (thisLayer.limitwidth !== wrap) thisLayer.limitwidth = wrap;\n\tif (wrap && thisLayer.maxwidth !== maxwidth) thisLayer.maxwidth = maxwidth;\n\tnextLayout = 0;\n}\n\nfunction updatePosition() {\n\tif (!frame || frame.height < 1 || availableWidth < 1) return;\n\tconst off = currentOffset();\n\tconst left = anchor.indexOf('left') !== -1;\n\tconst right = anchor.indexOf('right') !== -1;\n\tconst marginX = Math.min(88, frame.width * 0.12);\n\tconst baseX = left ? frame.left + marginX : right ? frame.right - marginX : engine.canvasSize.x / 2;\n\tx = clamp(baseX + off.x, frame.left + marginX, frame.right - marginX);\n\n\tconst size = thisLayer.size;\n\tconst width = Math.max(size.x, 1);\n\tconst height = Math.max(size.y, 1);\n\tlet factor = Math.min(1, availableWidth / width, frame.height * 0.88 / height);\n\tif (key === 'title' && props.quote_autofit && shared.resonantKitQuoteFit && shared.resonantKitQuoteFit.scale) {\n\t\tfactor = Math.min(factor, shared.resonantKitQuoteFit.scale);\n\t}\n\tconst rowHeight = height * factor;\n\n\tmetrics[key] = {anchor: anchor, height: rowHeight};\n\tconst rows = ['title', 'clock', 'date'].filter((other) =>\n\t\tprops['show_' + other] && metrics[other] && metrics[other].anchor === anchor);\n\tconst top = anchor.indexOf('top') !== -1;\n\tconst bottom = anchor.indexOf('bottom') !== -1;\n\tlet y = top ? frame.top - 166 : bottom ? frame.bottom + 190 : frame.centerY + (0);\n\n\tif (props.stack_overlays && rows.length > 1) {\n\t\tconst gap = props.overlay_gap;\n\t\tconst fullHeight = rows.reduce((total, other) => total + metrics[other].height, 0) + gap * (rows.length - 1);\n\t\tconst groupScale = Math.min(1, frame.height * 0.86 / fullHeight);\n\t\tconst inset = Math.min(70, frame.height * 0.07);\n\t\tconst before = rows.slice(0, rows.indexOf(key)).reduce((total, other) => total + metrics[other].height + gap, 0);\n\t\tconst edge = top ? frame.top - inset : bottom ? frame.bottom + inset + fullHeight * groupScale\n\t\t\t: frame.centerY + fullHeight * groupScale / 2;\n\t\ty = edge - (before + rowHeight / 2) * groupScale;\n\t\tfactor *= groupScale;\n\t}\n\n\tconst margin = Math.min(36, frame.height * 0.05);\n\tconst halfHeight = height * factor / 2;\n\ty = clamp(y - off.y, frame.bottom + margin + halfHeight, frame.top - margin - halfHeight);\n\torigin = new Vec3(x, y, 0);\n\tif (!shared.resonantKitWidgetOffsets) shared.resonantKitWidgetOffsets = {};\n\tshared.resonantKitWidgetOffsets[key] = { x: off.x, y: off.y, originX: x, originY: y };\n\tif (Math.abs(thisLayer.scale.x - factor) > 0.0005) thisLayer.scale = new Vec3(factor, factor, 1);\n}\n\nexport function cursorDown(event) {\n\tif (!props || !props.widget_edit_mode || !event || !event.worldPosition) return;\n\tconst d = dragState();\n\tif (d.activeKey !== null) return;\n\tconst off = currentOffset();\n\td.activeKey = key;\n\td.lastKey = key;\n\td.originalOffset = { x: off.x, y: off.y };\n\td.startOffset = { x: off.x, y: off.y };\n\td.startWorld = { x: event.worldPosition.x, y: event.worldPosition.y };\n}\n\nexport function cursorMove(event) {\n\tif (!props || !props.widget_edit_mode || !event || !event.worldPosition) return;\n\tconst d = dragState();\n\tif (d.activeKey !== key || !d.startWorld || !d.startOffset) return;\n\tconst snap = Math.max(0, Number(props.widget_drag_snap) || 0);\n\tlet nx = d.startOffset.x + (event.worldPosition.x - d.startWorld.x);\n\tlet ny = d.startOffset.y + (d.startWorld.y - event.worldPosition.y);\n\tif (snap > 0) {\n\t\tnx = Math.round(nx / snap) * snap;\n\t\tny = Math.round(ny / snap) * snap;\n\t}\n\tnx = clamp(nx, -1200, 1200);\n\tny = clamp(ny, -700, 700);\n\td.overrides[key] = { x: nx, y: ny };\n\tnextLayout = 0;\n\tupdatePosition();\n}\n\nexport function cursorUp() {\n\tconst d = dragState();\n\tif (d.activeKey === key) d.activeKey = null;\n}\n\nexport function init() {\n\tprops = Object.assign({}, kitProperties(engine.userProperties));\n\tif (!shared.resonantKitTextMetrics) shared.resonantKitTextMetrics = {};\n\tmetrics = shared.resonantKitTextMetrics;\n\tdragState();\n\tupdateFont();\n\tconfigurePosition();\n\tupdatePosition();\n\treturn origin;\n}\n\nexport function applyUserProperties(changed) {\n\tchanged = kitProperties(changed);\n\tObject.assign(props, changed);\n\tif (changed.widget_layout_reset) {\n\t\tconst d = dragState();\n\t\td.overrides = {};\n\t\td.activeKey = null;\n\t\tnextLayout = 0;\n\t}\n\tif (key + '_offset_x' in changed || key + '_offset_y' in changed) {\n\t\tconst d = dragState();\n\t\tdelete d.overrides[key];\n\t}\n\tif (key + '_font' in changed || 'title_text' in changed || 'clock_digits' in changed\n\t\t|| 'clock_24h' in changed || 'date_format' in changed || 'date_language' in changed) {\n\t\tupdateFont();\n\t}\n\tif (key + '_position' in changed || key + '_offset_x' in changed || 'title_width' in changed || 'title_layout' in changed || 'quote_autofit' in changed || 'letterbox_enabled' in changed || 'letterbox_mode' in changed || 'letterbox_percent' in changed || 'letterbox_safe_region' in changed) {\n\t\tconfigurePosition();\n\t}\n\tnextLayout = 0;\n}\n\nexport function resizeScreen(size) {\n\tconfigurePosition(size);\n}\n\nexport function update() {\n\tif (shared.resonantKitWidgetDragCancel) {\n\t\tconst d = dragState();\n\t\tconst target = d.activeKey || d.lastKey;\n\t\tif (target && d.originalOffset) {\n\t\t\td.overrides[target] = { x: d.originalOffset.x, y: d.originalOffset.y };\n\t\t}\n\t\td.activeKey = null;\n\t\tdelete shared.resonantKitWidgetDragCancel;\n\t\tnextLayout = 0;\n\t}\n\tif (!frame || !props['show_' + key]) return;\n\tif (key === 'title' && lastQuote !== shared.resonantKitQuoteText) {\n\t\tlastQuote = shared.resonantKitQuoteText;\n\t\tupdateFont();\n\t\tnextLayout = 0;\n\t}\n\tconst time = engine.runtime;\n\tif (time >= nextLayout) {\n\t\tupdatePosition();\n\t\tnextLayout = time + 0.10;\n\t}\n\treturn origin;\n}\n",
+        "value": "2472 188 0"
+      },
+      "padding": "32 32",
+      "parallaxDepth": "0 0",
+      "pointsize": {
+        "user": "resonant_clock_size",
+        "value": 26
+      },
+      "scale": "1 1 1",
+      "size": "318 143",
+      "spacing": "0 0",
+      "text": {
+        "script": "'use strict';\n/*CLOCK_SHARED*/\n/*CLOCK_PRESENTATION*/\n\nfunction kitProperties(source) {\n\tconst props = {};\n\tfor (const key of Object.keys(source)) {\n\t\tif (key.startsWith('resonant_')) props[key.slice(9)] = source[key];\n\t}\n\treturn props;\n}\n\nlet use24Hour = true;\nlet showSeconds = false;\nlet arabic = false;\nconst arabicDigits = '٠١٢٣٤٥٦٧٨٩';\n\nlet stopwatchEnabled = true;\nlet tenths = true;\nlet startedAt = null;\n\nfunction stopwatchText(milliseconds) {\n\tconst seconds = Math.floor(milliseconds / 1000);\n\tconst hours = Math.floor(seconds / 3600);\n\tconst minutes = Math.floor(seconds / 60) % 60;\n\tconst tail = pad(minutes) + ':' + pad(seconds % 60) + (tenths ? '.' + Math.floor(milliseconds / 100) % 10 : '');\n\treturn hours ? hours + ':' + tail : tail;\n}\n\nexport function cursorClick() {\n\tif (kitProperties(engine.userProperties).widget_edit_mode) return;\n\t(shared.resonantCursor = shared.resonantCursor || {}).widgetConsumedAt = engine.runtime;\n\t\tif (!stopwatchEnabled) return;\n\tconst current = shared.resonantKitStopwatchStartedAt !== undefined\n\t\t? shared.resonantKitStopwatchStartedAt\n\t\t: startedAt;\n\tconst next = current === null ? Date.now() : null;\n\tstartedAt = next;\n\tshared.resonantKitStopwatchStartedAt = next;\n}\n\n// Wallpaper Engine shapes the generated Arabic line as a single right-to-left run.\n// Reverse each numeric run, including its separators, so it displays left-to-right.\nfunction arabicNumbers(text) {\n\treturn text.replace(/[0-9]+(?:[.:/-][0-9]+)*/g, (run) =>\n\t\trun.split('').reverse().map((character) => arabicDigits[character] || character).join(''));\n}\n\nfunction apply(props) {\n\tif ('clock_click_stopwatch' in props) stopwatchEnabled = props.clock_click_stopwatch;\n\tif ('stopwatch_tenths' in props) tenths = props.stopwatch_tenths;\n\tif (!stopwatchEnabled || props.show_clock === false) {\n\t\tstartedAt = null;\n\t\tif (!stopwatchEnabled) shared.resonantKitStopwatchStartedAt = null;\n\t}\n\tif ('clock_24h' in props) use24Hour = props.clock_24h;\n\tif ('clock_seconds' in props) showSeconds = props.clock_seconds;\n\tif ('clock_digits' in props) arabic = props.clock_digits === 'arabic';\n}\n\nfunction pad(value) {\n\treturn ('0' + value).slice(-2);\n}\n\nexport function init() {\n\tapply(kitProperties(engine.userProperties));\n}\n\nexport function applyUserProperties(changed) {\n\tchanged = kitProperties(changed);\n\tapply(changed);\n}\n\nexport function update() {\n\tif (shared.resonantKitStopwatchStartedAt !== undefined) {\n\t\tstartedAt = shared.resonantKitStopwatchStartedAt;\n\t}\n    const sample = clockNow();\n    const hour = sample.hours;\n    const minute = sample.minutes;\n    const second = sample.seconds;\n    sample.stopwatchStartedAt = startedAt;\n\tif (startedAt !== null) {\n\t\tconst time = stopwatchText(Math.max(0, sample.nowMs - startedAt));\n\t\treturn clockPresentation(arabic ? arabicNumbers(time) : time, sample.nowMs, true);\n\t}\n\tconst displayHour = use24Hour ? pad(hour) : String(hour % 12 || 12);\n\tlet text = displayHour + ':' + pad(minute);\n\tif (showSeconds) text += ':' + pad(second);\n\tif (arabic) text = arabicNumbers(text);\n\tif (!use24Hour) text += arabic ? (hour < 12 ? ' ص' : ' م') : (hour < 12 ? ' AM' : ' PM');\n    return clockPresentation(text, sample.nowMs, false);\n}\n",
+        "value": "00:00"
+      },
+      "verticalalign": "center",
+      "visible": {
+        "user": "resonant_show_clock",
+        "value": false
+      }
+    }
+  ],
+  "properties": {
+    "resonant_advanced_controls": {
+      "index": 0,
+      "order": 100,
+      "text": "Advanced controls",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_stack_overlays": {
+      "condition": "(resonant_show_title.value && resonant_show_clock.value) || (resonant_show_title.value && resonant_show_date.value) || (resonant_show_clock.value && resonant_show_date.value)",
+      "index": 1,
+      "order": 101,
+      "text": "Stack text at the same position",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_overlay_gap": {
+      "condition": "resonant_advanced_controls.value && resonant_stack_overlays.value && ((resonant_show_title.value && resonant_show_clock.value) || (resonant_show_title.value && resonant_show_date.value) || (resonant_show_clock.value && resonant_show_date.value))",
+      "index": 2,
+      "max": 96,
+      "min": 0,
+      "order": 102,
+      "step": 2,
+      "text": "Text spacing",
+      "type": "slider",
+      "value": 18
+    },
+    "resonant_clock_group": {
+      "index": 58,
+      "open": true,
+      "order": 158,
+      "text": "Clock",
+      "type": "group"
+    },
+    "resonant_show_clock": {
+      "index": 59,
+      "order": 159,
+      "text": "Show clock",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_clock_24h": {
+      "condition": "resonant_show_clock.value",
+      "index": 60,
+      "order": 160,
+      "text": "24-hour clock",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_clock_seconds": {
+      "condition": "resonant_show_clock.value",
+      "index": 61,
+      "order": 161,
+      "text": "Show seconds",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_clock_digits": {
+      "condition": "resonant_show_clock.value",
+      "index": 62,
+      "options": [
+        {
+          "label": "Western (012)",
+          "value": "western"
+        },
+        {
+          "label": "Arabic-Indic (٠١٢)",
+          "value": "arabic"
+        }
+      ],
+      "order": 162,
+      "text": "Clock numerals",
+      "type": "combo",
+      "value": "western"
+    },
+    "resonant_clock_click_stopwatch": {
+      "condition": "resonant_show_clock.value",
+      "index": 63,
+      "order": 163,
+      "text": "Click clock for stopwatch",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_stopwatch_tenths": {
+      "condition": "resonant_show_clock.value && resonant_clock_click_stopwatch.value",
+      "index": 64,
+      "order": 164,
+      "text": "Stopwatch tenths of a second",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_clock_font": {
+      "condition": "resonant_show_clock.value",
+      "index": 65,
+      "options": [
+        {
+          "label": "Roboto Mono",
+          "value": "mono"
+        },
+        {
+          "label": "Noto Sans",
+          "value": "sans"
+        },
+        {
+          "label": "Alcubierre",
+          "value": "alcubierre"
+        },
+        {
+          "label": "Atami",
+          "value": "atami"
+        },
+        {
+          "label": "Monofur",
+          "value": "monofur"
+        },
+        {
+          "label": "8-bit Operator",
+          "value": "operator"
+        },
+        {
+          "label": "Noto Sans Arabic",
+          "value": "arabic-sans"
+        },
+        {
+          "label": "Noto Naskh Arabic",
+          "value": "arabic-naskh"
+        },
+        {
+          "label": "Noto Kufi Arabic",
+          "value": "arabic-kufi"
+        },
+        {
+          "label": "Amiri",
+          "value": "arabic-amiri"
+        },
+        {
+          "label": "Aref Ruqaa",
+          "value": "arabic-aref"
+        },
+        {
+          "label": "Lalezar",
+          "value": "arabic-lalezar"
+        },
+        {
+          "label": "Tajawal",
+          "value": "arabic-tajawal"
+        }
+      ],
+      "order": 165,
+      "text": "Clock font",
+      "type": "combo",
+      "value": "mono"
+    },
+    "resonant_clock_size": {
+      "condition": "resonant_show_clock.value",
+      "index": 66,
+      "max": 48,
+      "min": 10,
+      "order": 166,
+      "step": 1,
+      "text": "Clock size",
+      "type": "slider",
+      "value": 12
+    },
+    "resonant_clock_position": {
+      "condition": "resonant_show_clock.value",
+      "index": 67,
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "top"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Middle left",
+          "value": "left"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Middle right",
+          "value": "right"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottom"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "order": 167,
+      "text": "Clock position",
+      "type": "combo",
+      "value": "top"
+    },
+    "resonant_clock_offset_x": {
+      "condition": "resonant_show_clock.value",
+      "index": 68,
+      "max": 240,
+      "min": -240,
+      "order": 168,
+      "step": 4,
+      "text": "Clock horizontal offset",
+      "type": "slider",
+      "value": 0
+    },
+    "resonant_clock_offset_y": {
+      "condition": "resonant_show_clock.value",
+      "index": 69,
+      "max": 240,
+      "min": -240,
+      "order": 169,
+      "step": 4,
+      "text": "Clock vertical offset",
+      "type": "slider",
+      "value": -145
+    },
+    "resonant_clock_palette_panel": {
+      "condition": "resonant_show_clock.value",
+      "index": 70,
+      "order": 170,
+      "text": "Clock contrast panel",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_clock_palette_panel_color": {
+      "condition": "resonant_show_clock.value && resonant_clock_palette_panel.value",
+      "index": 70,
+      "order": 170,
+      "text": "Clock panel color",
+      "type": "color",
+      "value": "0 0 0"
+    },
+    "resonant_clock_color": {
+      "condition": "resonant_show_clock.value",
+      "index": 70,
+      "order": 170,
+      "text": "Clock color",
+      "type": "color",
+      "value": "0.2862745098 0.9411764706 1"
+    },
+    "resonant_clock_effect": {
+      "condition": "resonant_show_clock.value",
+      "index": 71,
+      "options": [
+        {
+          "label": "None",
+          "value": "none"
+        },
+        {
+          "label": "Glow",
+          "value": "glow"
+        },
+        {
+          "label": "Outline",
+          "value": "outline"
+        },
+        {
+          "label": "Drop shadow",
+          "value": "shadow"
+        },
+        {
+          "label": "Neon",
+          "value": "neon"
+        },
+        {
+          "label": "Pulsing glow",
+          "value": "pulse"
+        }
+      ],
+      "order": 171,
+      "text": "Clock effect",
+      "type": "combo",
+      "value": "none"
+    },
+    "resonant_clock_effect_strength": {
+      "condition": "resonant_show_clock.value && resonant_clock_effect.value != 'none'",
+      "fraction": true,
+      "index": 72,
+      "max": 2,
+      "min": 0.25,
+      "order": 172,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Clock effect strength",
+      "type": "slider",
+      "value": 1
+    },
+    "resonant_clock_pulse_speed": {
+      "condition": "resonant_show_clock.value && resonant_clock_effect.value == 'pulse'",
+      "fraction": true,
+      "index": 73,
+      "max": 2,
+      "min": 0.1,
+      "order": 173,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Clock glow speed",
+      "type": "slider",
+      "value": 0.55
+    },
+    "resonant_clock_opacity": {
+      "condition": "resonant_show_clock.value && resonant_advanced_controls.value",
+      "fraction": true,
+      "index": 74,
+      "max": 1,
+      "min": 0,
+      "order": 174,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Clock opacity",
+      "type": "slider",
+      "value": 1
+    },
+    "resonant_clock_shadow_distance": {
+      "condition": "resonant_show_clock.value && resonant_advanced_controls.value && resonant_clock_effect.value == 'shadow'",
+      "fraction": true,
+      "index": 75,
+      "max": 13,
+      "min": 0,
+      "order": 175,
+      "precision": 1,
+      "step": 0.5,
+      "text": "Clock shadow distance",
+      "type": "slider",
+      "value": 3
+    },
+    "resonant_clock_effect_custom_color": {
+      "condition": "resonant_show_clock.value && resonant_clock_effect.value != 'none'",
+      "index": 76,
+      "order": 176,
+      "text": "Clock custom effect color",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_clock_effect_color": {
+      "condition": "resonant_show_clock.value && resonant_clock_effect.value != 'none' && resonant_clock_effect_custom_color.value",
+      "index": 77,
+      "order": 177,
+      "text": "Clock effect color",
+      "type": "color",
+      "value": "0.66 0.86 0.91"
+    },
+    "resonant_clock_group_end": {
+      "index": 78,
+      "order": 178,
+      "type": "groupend"
+    },
+    "resonant_date_group": {
+      "index": 90,
+      "open": true,
+      "order": 190,
+      "text": "Date",
+      "type": "group"
+    },
+    "resonant_show_date": {
+      "index": 91,
+      "order": 191,
+      "text": "Show date",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_date_format": {
+      "condition": "resonant_show_date.value",
+      "index": 92,
+      "options": [
+        {
+          "label": "Short weekday and date",
+          "value": "short"
+        },
+        {
+          "label": "Full weekday, date and year",
+          "value": "long"
+        },
+        {
+          "label": "DD/MM/YYYY",
+          "value": "day-first"
+        },
+        {
+          "label": "MM/DD/YYYY",
+          "value": "month-first"
+        },
+        {
+          "label": "YYYY-MM-DD",
+          "value": "iso"
+        },
+        {
+          "label": "Weekday only",
+          "value": "weekday"
+        }
+      ],
+      "order": 192,
+      "text": "Date format",
+      "type": "combo",
+      "value": "short"
+    },
+    "resonant_date_language": {
+      "condition": "resonant_show_date.value",
+      "index": 93,
+      "options": [
+        {
+          "label": "English",
+          "value": "english"
+        },
+        {
+          "label": "Arabic (العربية)",
+          "value": "arabic"
+        }
+      ],
+      "order": 193,
+      "text": "Date language",
+      "type": "combo",
+      "value": "english"
+    },
+    "resonant_date_click_calendar": {
+      "condition": "resonant_show_date.value",
+      "index": 94,
+      "order": 194,
+      "text": "Click date to open calendar",
+      "type": "bool",
+      "value": true
+    },
+    "resonant_date_calendar_mode": {
+      "condition": "resonant_show_date.value",
+      "options": [
+        {
+          "label": "Gregorian",
+          "value": "gregorian"
+        },
+        {
+          "label": "Hijri (Tabular Civil)",
+          "value": "hijri"
+        },
+        {
+          "label": "Dual (Gregorian + Hijri)",
+          "value": "dual"
+        }
+      ],
+      "text": "Calendar system",
+      "type": "combo",
+      "value": "gregorian",
+      "order": 196,
+      "index": 96
+    },
+    "resonant_date_font": {
+      "condition": "resonant_show_date.value",
+      "index": 98,
+      "options": [
+        {
+          "label": "Roboto Mono",
+          "value": "mono"
+        },
+        {
+          "label": "Noto Sans",
+          "value": "sans"
+        },
+        {
+          "label": "Alcubierre",
+          "value": "alcubierre"
+        },
+        {
+          "label": "Atami",
+          "value": "atami"
+        },
+        {
+          "label": "Monofur",
+          "value": "monofur"
+        },
+        {
+          "label": "8-bit Operator",
+          "value": "operator"
+        },
+        {
+          "label": "Noto Sans Arabic",
+          "value": "arabic-sans"
+        },
+        {
+          "label": "Noto Naskh Arabic",
+          "value": "arabic-naskh"
+        },
+        {
+          "label": "Noto Kufi Arabic",
+          "value": "arabic-kufi"
+        },
+        {
+          "label": "Amiri",
+          "value": "arabic-amiri"
+        },
+        {
+          "label": "Aref Ruqaa",
+          "value": "arabic-aref"
+        },
+        {
+          "label": "Lalezar",
+          "value": "arabic-lalezar"
+        },
+        {
+          "label": "Tajawal",
+          "value": "arabic-tajawal"
+        }
+      ],
+      "order": 198,
+      "text": "Date font",
+      "type": "combo",
+      "value": "mono"
+    },
+    "resonant_date_size": {
+      "condition": "resonant_show_date.value",
+      "index": 99,
+      "max": 30,
+      "min": 6,
+      "order": 199,
+      "step": 1,
+      "text": "Date size",
+      "type": "slider",
+      "value": 9
+    },
+    "resonant_date_position": {
+      "condition": "resonant_show_date.value",
+      "index": 100,
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "top"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Middle left",
+          "value": "left"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Middle right",
+          "value": "right"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottom"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "order": 200,
+      "text": "Date position",
+      "type": "combo",
+      "value": "bottomright"
+    },
+    "resonant_date_offset_x": {
+      "condition": "resonant_show_date.value",
+      "index": 101,
+      "max": 240,
+      "min": -240,
+      "order": 201,
+      "step": 4,
+      "text": "Date horizontal offset",
+      "type": "slider",
+      "value": 0
+    },
+    "resonant_date_offset_y": {
+      "condition": "resonant_show_date.value",
+      "index": 102,
+      "max": 240,
+      "min": -240,
+      "order": 202,
+      "step": 4,
+      "text": "Date vertical offset",
+      "type": "slider",
+      "value": 0
+    },
+    "resonant_date_palette_panel": {
+      "condition": "resonant_show_date.value",
+      "index": 103,
+      "order": 203,
+      "text": "Date contrast panel",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_date_palette_panel_color": {
+      "condition": "resonant_show_date.value && resonant_date_palette_panel.value",
+      "index": 103,
+      "order": 203,
+      "text": "Date panel color",
+      "type": "color",
+      "value": "0 0 0"
+    },
+    "resonant_overlay_color": {
+      "condition": "resonant_show_date.value",
+      "index": 103,
+      "order": 203,
+      "text": "Date color",
+      "type": "color",
+      "value": "0.66 0.86 0.91"
+    },
+    "resonant_date_effect": {
+      "condition": "resonant_show_date.value",
+      "index": 104,
+      "options": [
+        {
+          "label": "None",
+          "value": "none"
+        },
+        {
+          "label": "Glow",
+          "value": "glow"
+        },
+        {
+          "label": "Outline",
+          "value": "outline"
+        },
+        {
+          "label": "Drop shadow",
+          "value": "shadow"
+        },
+        {
+          "label": "Neon",
+          "value": "neon"
+        },
+        {
+          "label": "Pulsing glow",
+          "value": "pulse"
+        }
+      ],
+      "order": 204,
+      "text": "Date effect",
+      "type": "combo",
+      "value": "none"
+    },
+    "resonant_date_effect_strength": {
+      "condition": "resonant_show_date.value && resonant_date_effect.value != 'none'",
+      "fraction": true,
+      "index": 105,
+      "max": 2,
+      "min": 0.25,
+      "order": 205,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Date effect strength",
+      "type": "slider",
+      "value": 1
+    },
+    "resonant_date_pulse_speed": {
+      "condition": "resonant_show_date.value && resonant_date_effect.value == 'pulse'",
+      "fraction": true,
+      "index": 106,
+      "max": 2,
+      "min": 0.1,
+      "order": 206,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Date glow speed",
+      "type": "slider",
+      "value": 0.55
+    },
+    "resonant_date_opacity": {
+      "condition": "resonant_show_date.value && resonant_advanced_controls.value",
+      "fraction": true,
+      "index": 107,
+      "max": 1,
+      "min": 0,
+      "order": 207,
+      "precision": 2,
+      "step": 0.05,
+      "text": "Date opacity",
+      "type": "slider",
+      "value": 1
+    },
+    "resonant_date_shadow_distance": {
+      "condition": "resonant_show_date.value && resonant_advanced_controls.value && resonant_date_effect.value == 'shadow'",
+      "fraction": true,
+      "index": 108,
+      "max": 13,
+      "min": 0,
+      "order": 208,
+      "precision": 1,
+      "step": 0.5,
+      "text": "Date shadow distance",
+      "type": "slider",
+      "value": 3
+    },
+    "resonant_date_effect_custom_color": {
+      "condition": "resonant_show_date.value && resonant_date_effect.value != 'none'",
+      "index": 109,
+      "order": 209,
+      "text": "Date custom effect color",
+      "type": "bool",
+      "value": false
+    },
+    "resonant_date_effect_color": {
+      "condition": "resonant_show_date.value && resonant_date_effect.value != 'none' && resonant_date_effect_custom_color.value",
+      "index": 110,
+      "order": 210,
+      "text": "Date effect color",
+      "type": "color",
+      "value": "0.66 0.86 0.91"
+    },
+    "resonant_widget_readout_color": {
+      "condition": "resonant_show_date.value && resonant_date_click_calendar.value",
+      "index": 111,
+      "order": 211,
+      "text": "Calendar text color",
+      "type": "color",
+      "value": "0.78 0.91 0.94"
+    },
+    "resonant_date_group_end": {
+      "index": 113,
+      "order": 213,
+      "type": "groupend"
+    },
+    "resonant_widget_edit_mode": {
+      "text": "Widget drag edit mode",
+      "type": "bool",
+      "value": false,
+      "order": 225,
+      "index": 125
+    },
+    "resonant_widget_drag_snap": {
+      "condition": "resonant_widget_edit_mode.value",
+      "max": 40,
+      "min": 0,
+      "step": 2,
+      "text": "Drag snap grid (px)",
+      "type": "slider",
+      "value": 10,
+      "order": 226,
+      "index": 126
+    },
+    "resonant_widget_layout_reset": {
+      "condition": "resonant_widget_edit_mode.value",
+      "text": "Cancel / restore dragged offsets",
+      "type": "bool",
+      "value": false,
+      "order": 227,
+      "index": 127
+    },
+    "resonant_scene_group": {
+      "index": 129,
+      "open": true,
+      "order": 229,
+      "text": "Scene effects",
+      "type": "group"
+    },
+    "resonant_widget_text_color": {
+      "condition": "(resonant_show_title.value && resonant_show_quote_buttons.value && resonant_title_click_quotes.value) || (resonant_show_date.value && resonant_date_click_calendar.value)",
+      "index": 164,
+      "order": 264,
+      "text": "Button text color",
+      "type": "color",
+      "value": "0.71 0.93 0.97"
+    },
+    "resonant_widget_background_color": {
+      "condition": "(resonant_show_title.value && resonant_show_quote_buttons.value && resonant_title_click_quotes.value) || (resonant_show_date.value && resonant_date_click_calendar.value)",
+      "index": 165,
+      "order": 265,
+      "text": "Button background color",
+      "type": "color",
+      "value": "0.065 0.15 0.19"
+    },
+    "resonant_scene_group_end": {
+      "index": 166,
+      "order": 266,
+      "type": "groupend"
+    },
+    "resonant_visualizer_group": {
+      "text": "Audio visualizer",
+      "type": "group",
+      "order": 267,
+      "index": 167
+    },
+    "resonant_visualizer_enabled": {
+      "text": "Audio spectrum visualizer",
+      "type": "bool",
+      "value": true,
+      "order": 268,
+      "index": 168
+    },
+    "resonant_visualizer_mode": {
+      "condition": "resonant_visualizer_enabled.value",
+      "options": [
+        {
+          "label": "Spectrum bars",
+          "value": "bars"
+        },
+        {
+          "label": "Spectrum ring",
+          "value": "ring"
+        },
+        {
+          "label": "Spectrum thin line",
+          "value": "line"
+        }
+      ],
+      "text": "Spectrum display mode",
+      "type": "combo",
+      "value": "bars",
+      "order": 269,
+      "index": 169
+    },
+    "resonant_visualizer_bins": {
+      "condition": "resonant_visualizer_enabled.value",
+      "max": 128,
+      "min": 16,
+      "step": 1,
+      "text": "Spectrum bins",
+      "type": "slider",
+      "value": 32,
+      "order": 270,
+      "index": 170
+    },
+    "resonant_visualizer_position": {
+      "condition": "resonant_visualizer_enabled.value",
+      "options": [
+        {
+          "label": "Bottom",
+          "value": "bottom"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Top",
+          "value": "top"
+        }
+      ],
+      "text": "Visualizer position",
+      "type": "combo",
+      "value": "bottom",
+      "order": 271,
+      "index": 171
+    },
+    "resonant_visualizer_scale": {
+      "condition": "resonant_visualizer_enabled.value",
+      "max": 2,
+      "min": 0.3,
+      "step": 0.05,
+      "text": "Visualizer size",
+      "type": "slider",
+      "value": 0.95,
+      "order": 272,
+      "index": 172
+    },
+    "resonant_visualizer_height": {
+      "condition": "resonant_visualizer_enabled.value",
+      "max": 480,
+      "min": 40,
+      "step": 10,
+      "text": "Spectrum height (px)",
+      "type": "slider",
+      "value": 52,
+      "order": 273,
+      "index": 173
+    },
+    "resonant_visualizer_sensitivity": {
+      "condition": "resonant_visualizer_enabled.value",
+      "max": 4,
+      "min": 0.2,
+      "step": 0.05,
+      "text": "Spectrum sensitivity",
+      "type": "slider",
+      "value": 1.2,
+      "order": 274,
+      "index": 174
+    },
+    "resonant_visualizer_smoothing": {
+      "condition": "resonant_visualizer_enabled.value",
+      "max": 0.95,
+      "min": 0,
+      "step": 0.02,
+      "text": "Spectrum smoothing",
+      "type": "slider",
+      "value": 0.72,
+      "order": 275,
+      "index": 175
+    },
+    "resonant_visualizer_opacity": {
+      "condition": "resonant_visualizer_enabled.value",
+      "max": 1,
+      "min": 0.05,
+      "step": 0.05,
+      "text": "Visualizer opacity",
+      "type": "slider",
+      "value": 0.72,
+      "order": 276,
+      "index": 176
+    },
+    "resonant_visualizer_color": {
+      "condition": "resonant_visualizer_enabled.value",
+      "text": "Visualizer color",
+      "type": "color",
+      "value": "0.2862745098 0.9411764706 1",
+      "order": 277,
+      "index": 177
+    },
+    "resonant_visualizer_offset_x": {
+      "condition": "resonant_visualizer_enabled.value && resonant_advanced_controls.value",
+      "max": 1200,
+      "min": -1200,
+      "step": 10,
+      "text": "Visualizer horizontal offset",
+      "type": "slider",
+      "value": 0,
+      "order": 278,
+      "index": 178
+    },
+    "resonant_visualizer_offset_y": {
+      "condition": "resonant_visualizer_enabled.value && resonant_advanced_controls.value",
+      "max": 700,
+      "min": -700,
+      "step": 10,
+      "text": "Visualizer vertical offset",
+      "type": "slider",
+      "value": 0,
+      "order": 279,
+      "index": 179
+    },
+    "resonant_visualizer_group_end": {
+      "type": "groupend",
+      "order": 280,
+      "index": 180
+    },
+    "resonant_reduced_motion": {
+      "text": "Reduced motion (suppress flicker)",
+      "type": "bool",
+      "value": false,
+      "order": 301,
+      "index": 201
+    },
+    "resonant_clock_motion_group": {
+      "type": "group",
+      "text": "Digital clock motion",
+      "order": 444,
+      "index": 344
+    },
+    "resonant_clock_digit_motion": {
+      "type": "combo",
+      "text": "Digit transition",
+      "order": 445,
+      "index": 345,
+      "value": "instant",
+      "options": [
+        {
+          "label": "Instant",
+          "value": "instant"
+        },
+        {
+          "label": "Roll",
+          "value": "roll"
+        },
+        {
+          "label": "Slide",
+          "value": "slide"
+        },
+        {
+          "label": "Fade",
+          "value": "fade"
+        },
+        {
+          "label": "Glitch",
+          "value": "glitch"
+        }
+      ],
+      "condition": "resonant_show_clock.value"
+    },
+    "resonant_clock_separator": {
+      "type": "combo",
+      "text": "Separator",
+      "order": 446,
+      "index": 346,
+      "value": "legacy",
+      "options": [
+        {
+          "label": "Colon",
+          "value": "legacy"
+        },
+        {
+          "label": "Dots",
+          "value": "dots"
+        },
+        {
+          "label": "Line",
+          "value": "line"
+        },
+        {
+          "label": "Custom",
+          "value": "custom"
+        }
+      ],
+      "condition": "resonant_show_clock.value"
+    },
+    "resonant_clock_custom_separator": {
+      "type": "textinput",
+      "text": "Custom separator (one character)",
+      "order": 447,
+      "index": 347,
+      "value": ":",
+      "condition": "resonant_show_clock.value && resonant_clock_separator.value == 'custom'",
+      "creatorFormat": "clock-glyph"
+    },
+    "resonant_clock_separator_blink": {
+      "type": "bool",
+      "text": "Blink separator",
+      "order": 448,
+      "index": 348,
+      "value": false,
+      "condition": "resonant_show_clock.value"
+    },
+    "resonant_circular_clock_group": {
+      "type": "group",
+      "text": "Circular clock",
+      "order": 459,
+      "index": 359
+    },
+    "resonant_circular_clock_enabled": {
+      "type": "bool",
+      "text": "Show circular clock",
+      "order": 460,
+      "index": 360,
+      "value": false
+    },
+    "resonant_circular_clock_anchor": {
+      "type": "combo",
+      "text": "Anchor",
+      "order": 461,
+      "index": 361,
+      "value": "topright",
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "topcenter"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Center left",
+          "value": "centerleft"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Center right",
+          "value": "centerright"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottomcenter"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_scale": {
+      "type": "slider",
+      "text": "Scale (%)",
+      "order": 462,
+      "index": 362,
+      "value": 100,
+      "min": 25,
+      "max": 200,
+      "step": 1,
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_thickness": {
+      "type": "slider",
+      "text": "Ring thickness (% of radius)",
+      "order": 463,
+      "index": 363,
+      "value": 8,
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_gap": {
+      "type": "slider",
+      "text": "Ring gap (% of radius)",
+      "order": 464,
+      "index": 364,
+      "value": 4,
+      "min": 0,
+      "max": 15,
+      "step": 1,
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_angle": {
+      "type": "slider",
+      "text": "Start angle (degrees clockwise)",
+      "order": 465,
+      "index": 365,
+      "value": 0,
+      "min": 0,
+      "max": 359,
+      "step": 1,
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_hour_color": {
+      "type": "color",
+      "text": "Hour ring color",
+      "order": 466,
+      "index": 366,
+      "value": "0.2862745098 0.9411764706 1",
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_minute_color": {
+      "type": "color",
+      "text": "Minute ring color",
+      "order": 467,
+      "index": 367,
+      "value": "0.9960784314 0.2784313725 0.7294117647",
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_circular_clock_second_color": {
+      "type": "color",
+      "text": "Second ring color",
+      "order": 468,
+      "index": 368,
+      "value": "0.2862745098 0.9411764706 1",
+      "condition": "resonant_circular_clock_enabled.value"
+    },
+    "resonant_world_clocks_group": {
+      "type": "group",
+      "text": "World clocks",
+      "order": 469,
+      "index": 369
+    },
+    "resonant_world_clocks_enabled": {
+      "type": "bool",
+      "text": "Show world clocks",
+      "order": 470,
+      "index": 370,
+      "value": false
+    },
+    "resonant_world_clocks_anchor": {
+      "type": "combo",
+      "text": "Anchor",
+      "order": 471,
+      "index": 371,
+      "value": "centerleft",
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "topcenter"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Center left",
+          "value": "centerleft"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Center right",
+          "value": "centerright"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottomcenter"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "condition": "resonant_world_clocks_enabled.value"
+    },
+    "resonant_world_clocks_scale": {
+      "type": "slider",
+      "text": "Scale (%)",
+      "order": 472,
+      "index": 372,
+      "value": 100,
+      "min": 25,
+      "max": 200,
+      "step": 1,
+      "condition": "resonant_world_clocks_enabled.value"
+    },
+    "resonant_world_clocks_cities": {
+      "type": "textinput",
+      "text": "Cities (Name | IANA zone | optional UTC±HH:MM; …)",
+      "order": 473,
+      "index": 373,
+      "value": "",
+      "creatorFormat": "clock-cities",
+      "condition": "resonant_world_clocks_enabled.value"
+    },
+    "resonant_time_progress_group": {
+      "type": "group",
+      "text": "Day and year progress",
+      "order": 491,
+      "index": 391
+    },
+    "resonant_time_progress_enabled": {
+      "type": "bool",
+      "text": "Show day and year progress",
+      "order": 492,
+      "index": 392,
+      "value": false
+    },
+    "resonant_time_progress_anchor": {
+      "type": "combo",
+      "text": "Anchor",
+      "order": 493,
+      "index": 393,
+      "value": "centerright",
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "topcenter"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Center left",
+          "value": "centerleft"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Center right",
+          "value": "centerright"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottomcenter"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "condition": "resonant_time_progress_enabled.value"
+    },
+    "resonant_time_progress_scale": {
+      "type": "slider",
+      "text": "Scale (%)",
+      "order": 494,
+      "index": 394,
+      "value": 100,
+      "min": 25,
+      "max": 200,
+      "step": 1,
+      "condition": "resonant_time_progress_enabled.value"
+    },
+    "resonant_time_progress_style": {
+      "type": "combo",
+      "text": "Progress style",
+      "order": 495,
+      "index": 395,
+      "value": "bars",
+      "options": [
+        {
+          "label": "Bars",
+          "value": "bars"
+        },
+        {
+          "label": "Rings",
+          "value": "rings"
+        },
+        {
+          "label": "Percentages only",
+          "value": "labels"
+        }
+      ],
+      "condition": "resonant_time_progress_enabled.value"
+    },
+    "resonant_local_events_group": {
+      "type": "group",
+      "text": "Local calendar events",
+      "order": 496,
+      "index": 396
+    },
+    "resonant_local_events_enabled": {
+      "type": "bool",
+      "text": "Show local calendar events",
+      "order": 497,
+      "index": 397,
+      "value": false
+    },
+    "resonant_local_events_anchor": {
+      "type": "combo",
+      "text": "Anchor",
+      "order": 498,
+      "index": 398,
+      "value": "bottomcenter",
+      "options": [
+        {
+          "label": "Top left",
+          "value": "topleft"
+        },
+        {
+          "label": "Top center",
+          "value": "topcenter"
+        },
+        {
+          "label": "Top right",
+          "value": "topright"
+        },
+        {
+          "label": "Center left",
+          "value": "centerleft"
+        },
+        {
+          "label": "Center",
+          "value": "center"
+        },
+        {
+          "label": "Center right",
+          "value": "centerright"
+        },
+        {
+          "label": "Bottom left",
+          "value": "bottomleft"
+        },
+        {
+          "label": "Bottom center",
+          "value": "bottomcenter"
+        },
+        {
+          "label": "Bottom right",
+          "value": "bottomright"
+        }
+      ],
+      "condition": "resonant_local_events_enabled.value"
+    },
+    "resonant_local_events_scale": {
+      "type": "slider",
+      "text": "Scale (%)",
+      "order": 499,
+      "index": 399,
+      "value": 100,
+      "min": 25,
+      "max": 200,
+      "step": 1,
+      "condition": "resonant_local_events_enabled.value"
+    },
+    "resonant_local_events_rows": {
+      "type": "textinput",
+      "text": "Project-local events (YYYY-MM-DD or MM-DD | Label | #RRGGBB; …)",
+      "order": 500,
+      "index": 400,
+      "value": "",
+      "creatorFormat": "clock-events",
+      "condition": "resonant_local_events_enabled.value"
+    },
+    "resonant_recipe_art_mix": {
+      "text": "Color strength over the video",
+      "type": "slider",
+      "value": 0.6,
+      "order": 40,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "resonant_recipe_base": {
+      "text": "Base color",
+      "type": "color",
+      "value": "0.09411764706 0.05098039216 0.2196078431",
+      "order": 41
+    },
+    "resonant_recipe_accent": {
+      "text": "Accent color",
+      "type": "color",
+      "value": "0.9960784314 0.2784313725 0.7294117647",
+      "order": 42
+    },
+    "resonant_recipe_light": {
+      "text": "Highlight color",
+      "type": "color",
+      "value": "0.2862745098 0.9411764706 1",
+      "order": 43
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "replacementkey": "resonant_kit_clock_face",
+  "name": "Clock Face",
+  "group": "distort",
+  "passes": [
+    {
+      "material": "materials/resonant_kit/effects/clock_face.json",
+      "bind": [
+        {
+          "name": "previous",
+          "index": 0
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    "materials/resonant_kit/effects/clock_face.json",
+    "shaders/resonant_kit/effects/clock_face.vert",
+    "shaders/resonant_kit/effects/clock_face.frag"
+  ]
+}

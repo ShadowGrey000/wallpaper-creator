@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_vhs",
+	"name": "VHS",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/vhs.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/vhs.json",
+		"shaders/resonant_kit/effects/vhs.vert",
+		"shaders/resonant_kit/effects/vhs.frag"
+	]
+}

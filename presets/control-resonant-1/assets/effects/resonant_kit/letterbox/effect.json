@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_letterbox",
+	"name": "Letterbox",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/letterbox.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/letterbox.json",
+		"shaders/resonant_kit/effects/letterbox.vert",
+		"shaders/resonant_kit/effects/letterbox.frag"
+	]
+}

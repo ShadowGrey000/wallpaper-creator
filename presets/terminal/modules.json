@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "core",
+      "name": "Scene controls",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "dependencies": [],
+      "layers": [],
+      "propertyKeys": [],
+      "assetPaths": [],
+      "defaults": {},
+      "required": true
+    },
+    {
+      "id": "font-assets",
+      "name": "Fonts and text resources",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "required": true,
+      "dependencies": [],
+      "layers": [],
+      "propertyKeys": [],
+      "assetPaths": [
+        "fonts/resonant_kit/Noto-Arabic-OFL.txt",
+        "fonts/resonant_kit/NotoSansArabic-Regular.ttf"
+      ],
+      "defaults": {}
+    },
+    {
+      "id": "terminal",
+      "name": "TERMINAL artwork and layout",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "required": true,
+      "dependencies": [
+        "font-assets"
+      ],
+      "layers": [
+        1000,
+        1002,
+        1003
+      ],
+      "propertyKeys": [
+        "resonant_recipe_art_mix",
+        "resonant_recipe_base",
+        "resonant_recipe_accent",
+        "resonant_recipe_light",
+        "resonant_terminal_scanlines",
+        "resonant_terminal_digits"
+      ],
+      "assetPaths": [
+        "shaders/guide16/terminal.frag",
+        "shaders/guide16/terminal.vert",
+        "materials/guide16/terminal.json",
+        "effects/guide16/terminal/effect.json",
+        "previews/recipe.png"
+      ],
+      "defaults": {
+        "resonant_recipe_art_mix": 0.7,
+        "resonant_recipe_base": "0.02745098039 0.07058823529 0.03921568627",
+        "resonant_recipe_accent": "0.4431372549 0.9333333333 0.568627451",
+        "resonant_recipe_light": "0.768627451 1 0.8274509804",
+        "resonant_terminal_scanlines": 0.045,
+        "resonant_terminal_digits": "western"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_depth_focus",
+	"name": "Depth of field / tilt-shift",
+	"group": "blur",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/depth_focus.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/depth_focus.json",
+		"shaders/resonant_kit/effects/depth_focus.vert",
+		"shaders/resonant_kit/effects/depth_focus.frag"
+	]
+}

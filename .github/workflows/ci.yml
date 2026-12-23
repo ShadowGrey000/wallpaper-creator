@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: choco install ffmpeg -y --no-progress
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Scene runtime tests
+        run: |
+          for file in tests/*.cjs; do
+            [ "$file" = tests/clocks.cjs ] && continue
+            echo "== $file"
+            node "$file"
+          done
+      - name: Clock tests on a built project
+        run: |
+          ffmpeg -v error -f lavfi -i testsrc2=s=1280x720:r=30:d=2 clip.mp4
+          node tests/clocks.cjs "$(target/release/wallpaper-creator.exe --build clip.mp4 out | tr -d '\r')"
+      - name: Workshop editor helper
+        shell: pwsh
+        run: tests/workshop-editor.ps1

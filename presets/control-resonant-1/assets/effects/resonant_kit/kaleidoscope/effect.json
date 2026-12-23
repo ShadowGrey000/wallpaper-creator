@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_kaleidoscope",
+	"name": "Kaleidoscope",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/kaleidoscope.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/kaleidoscope.json",
+		"shaders/resonant_kit/effects/kaleidoscope.vert",
+		"shaders/resonant_kit/effects/kaleidoscope.frag"
+	]
+}

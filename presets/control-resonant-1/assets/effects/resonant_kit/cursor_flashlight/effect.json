@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_cursor_flashlight",
+	"name": "Cursor flashlight",
+	"group": "color",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/cursor_flashlight.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/cursor_flashlight.json",
+		"shaders/resonant_kit/effects/cursor_flashlight.vert",
+		"shaders/resonant_kit/effects/cursor_flashlight.frag"
+	]
+}

@@ -1,0 +1,11 @@
+{
+  "passes": [
+    {
+      "shader": "guide16/nocturne-low-motion",
+      "blending": "normal",
+      "cullmode": "nocull",
+      "depthtest": "disabled",
+      "depthwrite": "disabled"
+    }
+  ]
+}

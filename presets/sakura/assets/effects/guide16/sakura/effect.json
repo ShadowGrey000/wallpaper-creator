@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_sakura",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/sakura.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/sakura.json",
+    "shaders/guide16/sakura.vert",
+    "shaders/guide16/sakura.frag"
+  ]
+}

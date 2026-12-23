@@ -1,0 +1,11 @@
+{
+	"passes": [
+		{
+			"shader": "resonant_kit/effects/depth_focus",
+			"blending": "normal",
+			"cullmode": "nocull",
+			"depthtest": "disabled",
+			"depthwrite": "disabled"
+		}
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_pixelation",
+	"name": "Pixelation",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/pixelation.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/pixelation.json",
+		"shaders/resonant_kit/effects/pixelation.vert",
+		"shaders/resonant_kit/effects/pixelation.frag"
+	]
+}

@@ -1,0 +1,6 @@
+NOCTURNE (Low Motion)
+Original procedural artwork and layout for Wallpaper Creator.
+Reused runtime modules and shaders from the bundled CONTROL Resonant 1 kit.
+Bundled Arabic typefaces are distributed under their included SIL OFL notices.
+Media artwork and metadata come from the user's local media session at runtime.
+Fallback quote from the bundled Creator original quote collection.

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "core",
+      "name": "Scene controls",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "dependencies": [],
+      "layers": [],
+      "propertyKeys": [
+        "resonant_widget_edit_mode",
+        "resonant_reduced_motion"
+      ],
+      "assetPaths": [],
+      "defaults": {
+        "resonant_widget_edit_mode": false,
+        "resonant_reduced_motion": true
+      },
+      "required": true
+    },
+    {
+      "id": "clock-date",
+      "name": "Clock and date",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "dependencies": [],
+      "layers": [],
+      "propertyKeys": [
+        "resonant_pomodoro_group",
+        "resonant_pomodoro_enabled",
+        "resonant_pomodoro_anchor",
+        "resonant_pomodoro_scale",
+        "resonant_pomodoro_work",
+        "resonant_pomodoro_short",
+        "resonant_pomodoro_long",
+        "resonant_pomodoro_cycles"
+      ],
+      "assetPaths": [],
+      "defaults": {
+        "resonant_pomodoro_enabled": true,
+        "resonant_pomodoro_anchor": "center",
+        "resonant_pomodoro_scale": 100,
+        "resonant_pomodoro_work": 25,
+        "resonant_pomodoro_short": 5,
+        "resonant_pomodoro_long": 15,
+        "resonant_pomodoro_cycles": 4
+      }
+    },
+    {
+      "id": "zen-low-motion",
+      "name": "ZEN (Low Motion) artwork and layout",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "required": true,
+      "dependencies": [
+        "clock-date"
+      ],
+      "layers": [
+        1000,
+        1002,
+        251,
+        252,
+        253,
+        254
+      ],
+      "propertyKeys": [
+        "resonant_recipe_art_mix",
+        "resonant_recipe_base",
+        "resonant_recipe_accent",
+        "resonant_recipe_light",
+        "resonant_zen_leaves"
+      ],
+      "assetPaths": [
+        "shaders/guide16/zen-low-motion.frag",
+        "shaders/guide16/zen-low-motion.vert",
+        "materials/guide16/zen-low-motion.json",
+        "effects/guide16/zen-low-motion/effect.json",
+        "previews/recipe.png"
+      ],
+      "defaults": {
+        "resonant_recipe_art_mix": 0.7,
+        "resonant_recipe_base": "0.9529411765 0.9411764706 0.9058823529",
+        "resonant_recipe_accent": "0.5725490196 0.4862745098 0.3882352941",
+        "resonant_recipe_light": "0.2705882353 0.3882352941 0.2941176471",
+        "resonant_zen_leaves": false
+      }
+    }
+  ]
+}

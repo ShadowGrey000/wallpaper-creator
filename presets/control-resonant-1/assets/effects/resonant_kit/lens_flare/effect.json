@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_lens_flare",
+	"name": "Lens flare",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/lens_flare.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/lens_flare.json",
+		"shaders/resonant_kit/effects/lens_flare.vert",
+		"shaders/resonant_kit/effects/lens_flare.frag"
+	]
+}

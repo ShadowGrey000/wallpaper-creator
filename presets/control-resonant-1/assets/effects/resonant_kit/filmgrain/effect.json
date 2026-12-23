@@ -1,0 +1,17 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_filmgrain",
+	"name": "ui_editor_effect_filmgrain_title",
+	"description": "ui_editor_effect_filmgrain_description",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/filmgrain.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/filmgrain.json",
+		"shaders/resonant_kit/effects/filmgrain.frag",
+		"shaders/resonant_kit/effects/filmgrain.vert"
+	]
+}

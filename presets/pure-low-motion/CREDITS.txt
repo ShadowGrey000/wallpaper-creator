@@ -1,0 +1,3 @@
+PURE (Low Motion)
+Original procedural artwork and layout for Wallpaper Creator.
+Reused runtime modules and shaders from the bundled CONTROL Resonant 1 kit.

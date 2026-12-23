@@ -1,0 +1,6 @@
+{
+	"width": 64,
+	"height": 16,
+	"material": "materials/resonant_kit/resonant_cursor_trail.json",
+	"nopadding": true
+}

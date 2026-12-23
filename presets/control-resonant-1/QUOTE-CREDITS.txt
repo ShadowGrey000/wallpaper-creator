@@ -1,0 +1,16 @@
+Wallpaper Creator • Quote library
+
+Wikiquote contributors, English Wikiquote via INNER ATLAS
+https://huggingface.co/datasets/Zaneoiji/inneratlas-wikiquote
+CC BY-SA 4.0 • https://creativecommons.org/licenses/by-sa/4.0/
+The excerpt collection is shared under the same license. Wikitext was extracted, markup and editorial interpolation removed by the source. Creator selected short entries, normalized spacing, removed duplicates and assigned topics. Source pages are listed in the library's link fields and below in exported projects.
+
+Sagius (https://sagius.app)
+https://github.com/gmalmeida/philosopher-quotes
+CC BY 4.0 • https://creativecommons.org/licenses/by/4.0/
+English excerpts were filtered for length, deduplicated and categorized.
+
+Creator added Arabic translations of selected English entries. These are new renderings, not quotations from a published Arabic edition. The Wikiquote translations follow CC BY-SA 4.0 and the Sagius translations follow CC BY 4.0.
+Original bilingual entries and user imports are separate from these collections.
+The above credits cover the quote data, not the wallpaper software, video or artwork.
+Wikiquote source pages:

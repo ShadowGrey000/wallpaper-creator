@@ -1,0 +1,14 @@
+{
+  "passes": [
+    {
+      "shader": "resonant_kit/weather_ambient",
+      "blending": "translucent",
+      "cullmode": "nocull",
+      "depthtest": "disabled",
+      "depthwrite": "disabled",
+      "combos": {
+        "EFFECT": 5
+      }
+    }
+  ]
+}

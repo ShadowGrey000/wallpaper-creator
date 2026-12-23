@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_cursor_distortion",
+	"name": "Cursor distortion",
+	"group": "distort",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/cursor_distortion.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/cursor_distortion.json",
+		"shaders/resonant_kit/effects/cursor_distortion.vert",
+		"shaders/resonant_kit/effects/cursor_distortion.frag"
+	]
+}

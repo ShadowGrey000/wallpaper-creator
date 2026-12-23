@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "replacementkey": "guide16_resonant-2",
+  "name": "Recipe artwork",
+  "group": "colorize",
+  "passes": [
+    {
+      "material": "materials/guide16/resonant-2.json"
+    }
+  ],
+  "dependencies": [
+    "materials/guide16/resonant-2.json",
+    "shaders/guide16/resonant-2.vert",
+    "shaders/guide16/resonant-2.frag"
+  ]
+}

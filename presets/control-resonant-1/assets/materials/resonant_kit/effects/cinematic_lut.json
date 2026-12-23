@@ -1,0 +1,15 @@
+{
+	"passes": [
+		{
+			"shader": "resonant_kit/effects/cinematic_lut",
+			"blending": "normal",
+			"cullmode": "nocull",
+			"depthtest": "disabled",
+			"depthwrite": "disabled",
+			"textures": [
+				"",
+				"resonant_kit/effects/lut_table"
+			]
+		}
+	]
+}

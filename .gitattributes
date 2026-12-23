@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.flac binary
+*.tex binary
+# Kits are validated and copied byte for byte.
+presets/** -text

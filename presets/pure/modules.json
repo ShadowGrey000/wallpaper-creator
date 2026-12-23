@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "id": "core",
+      "name": "Scene controls",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "dependencies": [],
+      "layers": [],
+      "propertyKeys": [],
+      "assetPaths": [],
+      "defaults": {},
+      "required": true
+    },
+    {
+      "id": "pure",
+      "name": "PURE artwork and layout",
+      "version": 1,
+      "minimumReaderVersion": 1,
+      "required": true,
+      "dependencies": [],
+      "layers": [
+        1000,
+        1002,
+        1003
+      ],
+      "propertyKeys": [
+        "resonant_recipe_art_mix",
+        "resonant_recipe_base",
+        "resonant_recipe_light",
+        "resonant_show_date"
+      ],
+      "assetPaths": [
+        "shaders/guide16/pure.frag",
+        "shaders/guide16/pure.vert",
+        "materials/guide16/pure.json",
+        "effects/guide16/pure/effect.json",
+        "previews/recipe.png"
+      ],
+      "defaults": {
+        "resonant_recipe_art_mix": 0.5,
+        "resonant_recipe_base": "0.06274509804 0.06274509804 0.06274509804",
+        "resonant_recipe_light": "0.9803921569 0.9803921569 0.9803921569",
+        "resonant_show_date": false
+      }
+    }
+  ]
+}

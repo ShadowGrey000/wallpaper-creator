@@ -1,0 +1,6 @@
+{
+	"width": 80,
+	"height": 80,
+	"material": "materials/resonant_kit/resonant_cursor_pulse.json",
+	"nopadding": true
+}

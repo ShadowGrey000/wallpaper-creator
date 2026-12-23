@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_chromatic_aberration",
+	"name": "Chromatic aberration",
+	"group": "colorize",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/chromatic_aberration.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/chromatic_aberration.json",
+		"shaders/resonant_kit/effects/chromatic_aberration.vert",
+		"shaders/resonant_kit/effects/chromatic_aberration.frag"
+	]
+}

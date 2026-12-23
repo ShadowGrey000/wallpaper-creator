@@ -1,0 +1,16 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_dream_diffusion",
+	"name": "Dream diffusion",
+	"group": "blur",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/dream_diffusion.json"
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/dream_diffusion.json",
+		"shaders/resonant_kit/effects/dream_diffusion.vert",
+		"shaders/resonant_kit/effects/dream_diffusion.frag"
+	]
+}

@@ -1,0 +1,22 @@
+{
+	"version": 1,
+	"replacementkey": "resonant_kit_resonant_text",
+	"name": "Text styling",
+	"group": "blur",
+	"passes": [
+		{
+			"material": "materials/resonant_kit/effects/resonant_text.json",
+			"bind": [
+				{
+					"name": "previous",
+					"index": 0
+				}
+			]
+		}
+	],
+	"dependencies": [
+		"materials/resonant_kit/effects/resonant_text.json",
+		"shaders/resonant_kit/effects/resonant_text.vert",
+		"shaders/resonant_kit/effects/resonant_text.frag"
+	]
+}
