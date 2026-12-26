@@ -31,5 +31,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Wallpaper Creator $GITHUB_REF_NAME" --notes-file docs/RELEASE.md
-          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --clobber
+          # The files go in with the release: once it is published, it is immutable and takes no more.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --verify-tag --title "Wallpaper Creator $GITHUB_REF_NAME" --notes-file docs/RELEASE.md
