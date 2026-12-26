@@ -80,6 +80,8 @@ cargo run --release
 
 ## Credits and license
 
-Quotes come from Wikiquote contributors and Sagius under Creative Commons licenses, and the Arabic fonts use the SIL Open Font License. See [THIRD-PARTY.md](THIRD-PARTY.md). See the [personal use terms](LICENSE) for the app.
+Quotes come from Wikiquote contributors and Sagius under Creative Commons licenses, and the Arabic fonts use the SIL Open Font License. See [THIRD-PARTY.md](THIRD-PARTY.md).
+
+Copyright © 2026 ShadowGrey000. All Rights Reserved. Free for personal, non-commercial use. See [LICENSE](LICENSE) for details.
 
 This is an independent project. It isn't affiliated with Wallpaper Engine, Valve or Remedy Entertainment.
