@@ -50,6 +50,20 @@ Twelve themed looks, each with a **low motion** version, plus the full CONTROL R
 
 You need 64-bit Windows 10 or 11, [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/) and FFmpeg.
 
+### One-command installation
+
+This downloads v1.0.0, checks its SHA-256 hash and extracts it into `Wallpaper Creator-v1.0.0` in your home folder. It stops if that folder already exists.
+
+**Windows PowerShell**
+
+```powershell
+& { $ErrorActionPreference="Stop"; $d="$HOME/Wallpaper Creator-v1.0.0"; $z=[IO.Path]::GetTempFileName(); try { curl.exe -fLsS "https://github.com/ShadowGrey000/wallpaper-creator/releases/download/v1.0.0/Wallpaper-Creator-v1.0.0-windows-x64.zip" -o $z; if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $z).Hash -ne "44ca221027b0793dec42dfb6e69b5962e1726a3f7d04317b008ff774786684fd") { throw "Download or checksum failed" }; New-Item -ItemType Directory -Path $d | Out-Null; tar.exe -xf $z -C $d; if ($LASTEXITCODE) { throw "Extraction failed" }; Invoke-Item -LiteralPath "$d/Wallpaper Creator" } finally { Remove-Item -LiteralPath $z } }
+```
+
+If FFmpeg is installed, continue with step 3 below. Otherwise, complete step 1 first.
+
+### Manual installation and first launch
+
 1. Install FFmpeg: `winget install Gyan.FFmpeg`. You can also put `ffmpeg.exe` and `ffprobe.exe` next to the app.
 2. Download the zip from [Releases](../../releases/latest) and extract all of it. Keep the `presets` folder next to the app.
 3. Open **Wallpaper Creator.exe**, pick a look and drop in a video.
