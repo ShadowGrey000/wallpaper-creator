@@ -1,0 +1,329 @@
+Create	إنشاء
+Batch	دفعة
+Library	المكتبة
+Weather	الطقس
+Displays	الشاشات
+Help	مساعدة
+Theme	المظهر
+Zoom	التكبير
+App theme and zoom	مظهر التطبيق وحجم العرض
+Smaller (Ctrl+-)	أصغر (Ctrl+-)
+Larger (Ctrl++)	أكبر (Ctrl++)
+Reset (Ctrl+0)	إعادة الضبط (Ctrl+0)
+Live local weather on your wallpapers	طقس منطقتك مباشرة على خلفياتك
+Turn a video into an editable Wallpaper Engine scene.	حوّل الفيديو إلى مشهد قابل للتعديل في Wallpaper Engine.
+Ready for a video	جاهز لاستقبال فيديو
+Drop a video or picture here	أفلت فيديو أو صورة هنا
+Release to open video setup	اترك الملف لفتح إعداد الفيديو
+MP4, MKV, MOV, WebM, PNG, JPG, GIF and more. Drop several to start a batch.	MP4 وMKV وMOV وWebM وPNG وJPG وGIF وغيرها. أفلت عدة ملفات لبدء دفعة.
+Choose video or picture	اختر فيديو أو صورة
+Choose another file	اختر ملفًا آخر
+Open existing project	فتح مشروع موجود
+Creation preset	إعداد إنشاء محفوظ
+Manual setup	إعداد يدوي
+Manual setup selected.	تم اختيار الإعداد اليدوي.
+Creation preset name	اسم الإعداد المحفوظ
+Applies automatically to your next video.	يُطبّق تلقائيًا على الفيديو التالي.
+Save a creation preset in Video setup to reuse your choices on every drop.	احفظ إعدادًا من صفحة إعداد الفيديو لتستخدم اختياراتك مع كل ملف.
+Next wallpaper	الخلفية التالية
+Styled	مع التصميم
+Plain	بسيطة
+Starts with the look's own colors, widgets and effects.	تبدأ بألوان التصميم وأدواته وتأثيراته.
+Same controls, with the optional effects turned off.	أدوات التحكم نفسها مع إيقاف التأثيرات الاختيارية.
+Edit settings for the next video	تعديل إعدادات الفيديو التالي
+Open presets folder	فتح مجلد الإعدادات المحفوظة
+Save location	مكان الحفظ
+Change folder	تغيير المجلد
+Apply after building	التطبيق بعد الإنشاء
+Choose a look	اختر تصميمًا
+Low motion	حركة هادئة
+Shows the calmer version of each look where one exists.	يعرض النسخة الأهدأ من كل تصميم إن وُجدت.
+Your next wallpaper starts from this look. Every setting stays editable.	تبدأ خلفيتك التالية من هذا التصميم، ويمكنك تعديل كل إعداد.
+Wallpaper Engine was not found.	لم يُعثر على Wallpaper Engine.
+Starting…	جارٍ البدء…
+Close	إغلاق
+Closes the project here. Its files stay where they are.	يغلق المشروع هنا وتبقى ملفاته في مكانها.
+Apply wallpaper	تطبيق الخلفية
+Preview	معاينة
+Edit project settings	تعديل إعدادات المشروع
+Videos, lyrics and depth	الفيديوهات والكلمات والعمق
+Add more videos, synced lyrics or picture depth	أضف فيديوهات أخرى أو كلمات متزامنة أو عمقًا للصورة
+Open project folder	فتح مجلد المشروع
+Add to editor	إضافة إلى المحرر
+Workshop Manager	مدير Workshop
+Diagnostics & cleanup	الفحص والتنظيف
+Relink missing assets	إعادة ربط الملفات المفقودة
+Feature updater	تحديث الميزات
+Update project features	تحديث ميزات المشروع
+Close the wallpaper editor first. This replaces kit layers, scripts, quotes and assets.	أغلق محرر الخلفيات أولًا. يستبدل هذا الطبقات والنصوص البرمجية والاقتباسات والملفات.
+Compatible settings are kept. Replaced files are backed up beside the project.	تبقى الإعدادات المتوافقة، وتُحفظ نسخة احتياطية من الملفات المستبدلة بجانب المشروع.
+Checking project features	جارٍ فحص ميزات المشروع
+Project features are already current.	ميزات المشروع محدّثة بالفعل.
+Cancel	إلغاء
+Cancel job	إلغاء المهمة
+Canceling	جارٍ الإلغاء
+Canceled.	تم الإلغاء.
+Copy error	نسخ الخطأ
+Back	رجوع
+Remove	إزالة
+Previous	السابق
+Next	التالي
+Clear	مسح
+Refresh	تحديث
+Undo	تراجع
+Redo	إعادة
+Reset	إعادة الضبط
+On	مفعّل
+Off	متوقف
+Unsaved changes	تغييرات غير محفوظة
+Discard unsaved changes?	هل تريد تجاهل التغييرات غير المحفوظة؟
+Discard	تجاهل
+Discard and go back	تجاهل والرجوع
+Keep editing	متابعة التعديل
+Save to project	حفظ في المشروع
+Use for next video	استخدام للفيديو التالي
+Save and preview	حفظ ومعاينة
+Settings list	قائمة الإعدادات
+Visual editor	المحرر المرئي
+Wallpaper settings	إعدادات الخلفية
+Wallpaper settings saved.	تم حفظ إعدادات الخلفية.
+Settings are ready for the next video.	الإعدادات جاهزة للفيديو التالي.
+You have unsaved changes. Save or discard them first, or close again to leave without saving.	لديك تغييرات غير محفوظة. احفظها أو تجاهلها أولًا، أو أغلق مرة أخرى للخروج دون حفظ.
+Search wallpaper settings	ابحث في إعدادات الخلفية
+All categories	كل الفئات
+Simple	مبسّطة
+All settings	كل الإعدادات
+Reset to profile	العودة إلى إعدادات التصميم
+The settings people use most. Search or choose All settings for the rest.	أكثر الإعدادات استخدامًا. ابحث أو اختر «كل الإعدادات» لعرض الباقي.
+No matching settings.	لا توجد إعدادات مطابقة.
+Preset library	مكتبة الإعدادات المحفوظة
+Import preset	استيراد إعداد محفوظ
+New preset name	اسم الإعداد الجديد
+Save full kit preset	حفظ التصميم كاملًا
+Update selected preset	تحديث الإعداد المحدد
+Load preset	تحميل الإعداد
+Cinematic LUT (.cube)	ألوان سينمائية LUT (.cube)
+Import .cube LUT	استيراد ملف LUT
+Custom cursor artwork	صورة مؤشر مخصصة
+Import cursor image	استيراد صورة المؤشر
+Reset cursor artwork	إعادة صورة المؤشر الأصلية
+Quote library	مكتبة الاقتباسات
+Update library	تحديث المكتبة
+Import JSON or TXT	استيراد JSON أو TXT
+Browse quotes and configure playback	تصفح الاقتباسات وضبط عرضها
+Turn on Show title to see quotes.	فعّل «إظهار العنوان» لرؤية الاقتباسات.
+Find text or author in preview	ابحث عن نص أو كاتب
+Show excluded	إظهار المستبعد
+Exclude	استبعاد
+Restore	استعادة
+★ Fav	★ مفضلة
+☆ Fav	☆ مفضلة
+Uncredited	دون ذكر الكاتب
+FFmpeg is missing	برنامج FFmpeg غير موجود
+Wallpaper Creator uses the free FFmpeg tools to read and prepare videos. Install FFmpeg downloads the Gyan.dev build with Windows’ own package manager, winget.	يستخدم Wallpaper Creator أدوات FFmpeg المجانية لقراءة الفيديو وتجهيزه. يقوم زر التثبيت بتنزيل نسخة Gyan.dev عبر winget، مدير الحزم المدمج في Windows.
+Install FFmpeg	تثبيت FFmpeg
+Installing FFmpeg	جارٍ تثبيت FFmpeg
+Check again	التحقق مرة أخرى
+FFmpeg was not found yet.	لم يُعثر على FFmpeg بعد.
+FFmpeg is ready.	برنامج FFmpeg جاهز.
+Copy diagnostics	نسخ معلومات التشخيص
+Copies versions, encoders and recent errors for a bug report. File names can appear in it, so read it before you share it.	ينسخ الإصدارات والمرمّزات والأخطاء الأخيرة لتقرير المشكلة. قد تظهر فيه أسماء ملفات، فاقرأه قبل مشاركته.
+Diagnostics copied. Read them before you share them.	تم نسخ معلومات التشخيص. اقرأها قبل مشاركتها.
+Collecting diagnostics	جارٍ جمع معلومات التشخيص
+Open log folder	فتح مجلد السجلات
+Check for updates	البحث عن تحديثات
+Checking for updates	جارٍ البحث عن تحديثات
+Check when the app starts	البحث عند بدء التطبيق
+Asks GitHub for the newest version. Nothing about you or your files is sent.	يسأل GitHub عن أحدث إصدار، ولا يرسل شيئًا عنك أو عن ملفاتك.
+You have the newest version.	لديك أحدث إصدار.
+Open download page	فتح صفحة التنزيل
+Later	لاحقًا
+Picture wallpaper	خلفية من صورة
+The picture becomes a seamless clip. Weather, widgets, effects and mouse parallax work on top of it.	تتحول الصورة إلى مقطع متكرر بسلاسة، ويعمل الطقس والأدوات والتأثيرات وحركة الماوس فوقه.
+Motion	الحركة
+Strength	القوة
+Loop length	مدة التكرار
+Slow zoom	تكبير بطيء
+Gentle drift	انجراف هادئ
+Zoom and drift	تكبير وانجراف
+Still	ثابتة
+Continue	متابعة
+Turning the picture into a video	جارٍ تحويل الصورة إلى فيديو
+AI upscaling	رفع الدقة بالذكاء الاصطناعي
+Upscale with AI first	ارفع الدقة بالذكاء الاصطناعي أولًا
+Doubles the size of small pictures, up to 4K.	يضاعف حجم الصور الصغيرة حتى 4K.
+Model	النموذج
+Fast (videos and art)	سريع (للفيديو والرسوم)
+Detailed (photos, much slower)	مفصّل (للصور، أبطأ بكثير)
+Upscale video	رفع دقة الفيديو
+Upscaling the video	جارٍ رفع دقة الفيديو
+Using the upscaled video. Your own file is unchanged.	يُستخدم الآن الفيديو المحسّن، وملفك الأصلي لم يتغير.
+Downloading the AI tool	جارٍ تنزيل أداة الذكاء الاصطناعي
+The AI tool is ready.	أداة الذكاء الاصطناعي جاهزة.
+Remove download	إزالة التنزيل
+The download was removed.	تمت إزالة التنزيل.
+Several videos	عدة فيديوهات
+Add up to five more videos that crossfade with the main one, such as a day and a night clip. They play without sound and fill the same size.	أضف حتى خمسة فيديوهات تتلاشى بسلاسة مع الفيديو الرئيسي، مثل مقطع للنهار وآخر لليل. تعمل بلا صوت وتملأ المساحة نفسها.
+By time of day	حسب وقت اليوم
+In turn	بالتناوب
+When this video starts, such as 19:30	وقت بدء هذا الفيديو، مثل 19:30
+Minutes per video	الدقائق لكل فيديو
+Crossfade seconds	ثواني التلاشي
+Add video or picture	إضافة فيديو أو صورة
+Save videos	حفظ الفيديوهات
+Preparing videos	جارٍ تجهيز الفيديوهات
+Videos saved. Reload the wallpaper to see them.	تم حفظ الفيديوهات. أعد تحميل الخلفية لرؤيتها.
+Synced lyrics	كلمات متزامنة
+Add .lrc files you have. When Windows plays one of these songs, its lyrics appear on the wallpaper. Turn on media integration in Wallpaper Engine for this.	أضف ملفات ‎.lrc لديك. عندما يشغّل Windows إحدى هذه الأغاني تظهر كلماتها على الخلفية. فعّل تكامل الوسائط في Wallpaper Engine لذلك.
+Add lyrics files	إضافة ملفات كلمات
+Save lyrics	حفظ الكلمات
+Lyrics saved. Reload the wallpaper to see them.	تم حفظ الكلمات. أعد تحميل الخلفية لرؤيتها.
+Lyrics usually belong to someone. Remove them before you publish to the Workshop.	للكلمات عادةً أصحاب حقوق. أزلها قبل النشر على Workshop.
+Picture depth	عمق الصورة
+Near parts of the picture move more than far ones as you move the mouse. It suits still pictures. In a moving video the depth doesn’t follow the motion.	تتحرك الأجزاء القريبة أكثر من البعيدة عند تحريك الماوس. يناسب الصور الثابتة، ففي الفيديو المتحرك لا يتبع العمق الحركة.
+Depth is on.	العمق مفعّل.
+Add depth	إضافة العمق
+Remove depth	إزالة العمق
+Working on picture depth	جارٍ العمل على عمق الصورة
+Depth added. Reload the wallpaper to see it.	تمت إضافة العمق. أعد تحميل الخلفية لرؤيته.
+Depth removed.	تمت إزالة العمق.
+Live weather	الطقس المباشر
+Rain, snow, wind, fog and lightning on your active wallpapers follow the real weather. Works with looks that have weather settings.	يتبع المطر والثلج والرياح والضباب والبرق في خلفياتك الطقس الحقيقي. يعمل مع التصاميم التي فيها إعدادات طقس.
+No place chosen	لم يُختر مكان
+City or town	المدينة أو البلدة
+Find	بحث
+Turn on live weather	تشغيل الطقس المباشر
+Turn off	إيقاف
+Update now	تحديث الآن
+Choose a place first.	اختر مكانًا أولًا.
+Start with Windows	البدء مع Windows
+A small helper stays in the notification area and checks every 15 minutes, also while this app is closed. It sends the place’s rounded coordinates to Open-Meteo and nothing else. Turning it off puts your own weather settings back on the wallpapers shown at that moment.	يبقى مساعد صغير في منطقة الإشعارات ويتحقق كل 15 دقيقة حتى عند إغلاق التطبيق. يرسل إحداثيات المكان المقرّبة إلى Open-Meteo ولا شيء غيرها. عند إيقافه تعود إعدادات الطقس الخاصة بك إلى الخلفيات المعروضة وقتها.
+Video setup	إعداد الفيديو
+Video setup closed.	أُغلق إعداد الفيديو.
+Choose how to build this wallpaper.	اختر طريقة إنشاء هذه الخلفية.
+EXPORT	التصدير
+PROJECT	المشروع
+SOURCE	المصدر
+OUTPUT	الناتج
+DESTINATION	الوجهة
+Video	الفيديو
+Encoder	المرمّز
+Color	الألوان
+Picture	الصورة
+Audio	الصوت
+Thumbnail	الصورة المصغرة
+Wallpaper	الخلفية
+Performance	الأداء
+Presets	الإعدادات المحفوظة
+Project name	اسم المشروع
+Build wallpaper	إنشاء الخلفية
+Edit wallpaper settings	تعديل إعدادات الخلفية
+Edit thumbnail	تعديل الصورة المصغرة
+Choose a custom image	اختر صورة مخصصة
+Format	الصيغة
+Loop duration	مدة التكرار
+Output duration	مدة الناتج
+Estimated MP4	حجم MP4 المتوقع
+Quality profile	مستوى الجودة
+Video encoding	ترميز الفيديو
+Native video	الفيديو الأصلي
+Encode & adjust	ترميز وتعديل
+Video codec	ترميز الفيديو
+Dimensions and timing	الأبعاد والتوقيت
+Scale	المقاس
+Native	الأصلي
+Fixed size	مقاس ثابت
+Frame rate	معدل الإطارات
+Playback speed	سرعة التشغيل
+Crop and framing	الاقتصاص والتأطير
+Crop	اقتصاص
+Reset crop	إلغاء الاقتصاص
+Detect black bars	كشف الأشرطة السوداء
+Apply suggested crop	تطبيق الاقتصاص المقترح
+Loop construction	بناء التكرار
+Find matching boundaries	البحث عن بداية ونهاية متطابقتين
+Stabilization	التثبيت
+Stabilize trimmed video	تثبيت الفيديو المقصوص
+Picture enhancements	تحسين الصورة
+Reset picture	إعادة ضبط الصورة
+Compare details	مقارنة التفاصيل
+Audio output	خرج الصوت
+The video has no audio.	لا يحتوي الفيديو على صوت.
+Quality & size	الجودة والحجم
+Encoding speed	سرعة الترميز
+Color management	إدارة الألوان
+Image adjustments	تعديلات الصورة
+Reset adjustments	إلغاء التعديلات
+GIF from video	صورة GIF من الفيديو
+Video frame	إطار من الفيديو
+Custom image	صورة مخصصة
+Choose image...	اختر صورة...
+Playback	التشغيل
+Speed	السرعة
+Colors	الألوان
+Small	صغير
+Balanced	متوازن
+Detailed	مفصّل
+Auto	تلقائي
+Automatic	تلقائي
+None	لا شيء
+Mute	كتم الصوت
+Fast	سريع
+Slow	بطيء
+Very slow	بطيء جدًا
+Fit and pad	ملاءمة مع حواف
+Fill and crop	ملء مع اقتصاص
+Stretch	تمديد
+Project library	مكتبة المشاريع
+Add folder…	إضافة مجلد…
+Open project	فتح المشروع
+Open folder	فتح المجلد
+Favorites	المفضلة
+Favorite	مفضلة
+Recent	الأخيرة
+Collections	المجموعات
+New collection	مجموعة جديدة
+Duplicate…	إنشاء نسخة…
+Version history…	سجل الإصدارات…
+Remove from library	إزالة من المكتبة
+Batch creation	إنشاء دفعة
+Add videos…	إضافة فيديوهات…
+Output folder…	مجلد الحفظ…
+Resume queue	استئناف القائمة
+Pause after current job	إيقاف مؤقت بعد المهمة الحالية
+Export selected	تصدير المحدد
+Displays and variants	الشاشات والنسخ
+Refresh displays	تحديث الشاشات
+All displays	كل الشاشات
+Layers	الطبقات
+Properties	الخصائص
+Grid	الشبكة
+Widgets	الأدوات
+Loop	تكرار
++ Key	+ مفتاح
+Delete keyframe	حذف المفتاح
+Automatic palettes	لوحات ألوان تلقائية
+Show title	إظهار العنوان
+Custom title	عنوان مخصص
+Title size	حجم العنوان
+Title color	لون العنوان
+Show clock	إظهار الساعة
+24-hour clock	نظام 24 ساعة
+Clock size	حجم الساعة
+Clock color	لون الساعة
+Show date	إظهار التاريخ
+Date color	لون التاريخ
+Volume (%)	مستوى الصوت (%)
+Rain streaks	المطر
+Snowflakes	الثلج
+Fog	الضباب
+Soft lightning flashes	ومضات برق خفيفة
+Bloom	توهج
+Vignette	تعتيم الحواف
+Film grain	حبيبات الفيلم
+Mouse parallax	حركة مع الماوس
+Audio spectrum visualizer	عرض طيف الصوت
+Show Now Playing	إظهار الأغنية الحالية
+Scene tint	صبغة المشهد
+Cursor trail	أثر المؤشر
+Reduced motion (suppress flicker)	تقليل الحركة (منع الوميض)

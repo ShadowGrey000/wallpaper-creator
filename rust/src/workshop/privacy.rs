@@ -93,7 +93,12 @@ impl Report {
 
     pub fn text(&mut self, area: &'static str, text: &str) -> bool {
         let hits = PATTERNS.matches(text);
-        if area == "Filename" && crate::advanced::is_excluded_advanced_file(text) {
+        // Lyrics that Videos, lyrics and depth put inside the scene script.
+        if text.contains(project::extras::lyrics::DATA) {
+            self.hit(area, LYRICS);
+            return true;
+        }
+        if area == "Filename" && crate::private_files::excluded_file(text) {
             let lower = text.replace('\\', "/").to_ascii_lowercase();
             let kind = if lower.ends_with(".lrc")
                 || lower.ends_with(".srt")

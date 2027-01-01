@@ -1,3 +1,4 @@
+use crate::keyframes::{self, KeyframeTimeline};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -10,6 +11,7 @@ use tempfile::NamedTempFile;
 
 pub mod clocks;
 pub mod dynamic;
+pub mod extras;
 pub mod library;
 pub mod modules;
 pub mod performance;
@@ -94,23 +96,30 @@ impl Kit {
         self.data["properties"].as_object().unwrap()
     }
 
+    /// Finds a file of this kit, or the font copy that all bundled looks share.
+    pub(crate) fn asset(&self, name: &str) -> Result<PathBuf> {
+        let root = self.root.join("assets");
+        let path = resolve_asset(&root, name)?;
+        if !path.is_file()
+            && let Some(shared) = shared_font(&self.root, &format!("assets/{name}"))
+        {
+            return Ok(shared);
+        }
+        let root = fs::canonicalize(root).context("The kit’s assets folder is missing.")?;
+        let source =
+            fs::canonicalize(&path).with_context(|| format!("Missing kit asset {name}"))?;
+        ensure!(source.starts_with(&root) && source.is_file(), "Invalid kit asset {name}.");
+        Ok(source)
+    }
+
     fn asset_files(&self) -> Result<Vec<(&str, PathBuf)>> {
-        let root = fs::canonicalize(self.root.join("assets"))
-            .context("The kit’s assets folder is missing.")?;
         self.data["assets"]
             .as_array()
             .unwrap()
             .iter()
             .map(|asset| {
                 let name = asset.as_str().context("Invalid kit asset entry.")?;
-                let path = resolve_asset(&root, name)?;
-                let source =
-                    fs::canonicalize(&path).with_context(|| format!("Missing kit asset {name}"))?;
-                ensure!(
-                    source.starts_with(&root) && source.is_file(),
-                    "Invalid kit asset {name}."
-                );
-                Ok((name, source))
+                Ok((name, self.asset(name)?))
             })
             .collect()
     }
@@ -473,6 +482,19 @@ pub(crate) fn edit_with_layers(
     Ok(changes.len())
 }
 
+/// Saves keyframes next to a project and attaches them to its layers.
+pub fn save_keyframes(path: &Path, keyframes: &KeyframeTimeline) -> Result<()> {
+    let metadata = read_json(path)?;
+    let scene_path = scene_file(path, &metadata)?;
+    let mut scene = read_json(&scene_path)?;
+    let changed = keyframes::bind_scene(&mut scene, keyframes)?;
+    keyframes.save_to_project(path.parent().context("Invalid project folder.")?)?;
+    if changed {
+        write_json(&scene_path, &scene)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn read_editor_scene(path: &Path) -> Result<Value> {
     let metadata = read_json(path)?;
     read_json(&scene_file(path, &metadata)?)
@@ -616,6 +638,25 @@ fn scaled(text: &str, scale: &[f64]) -> Result<String> {
         .map(|(number, ratio)| Ok((number.parse::<f64>()? * ratio).to_string()))
         .collect::<Result<Vec<_>>>()
         .map(|items| items.join(" "))
+}
+
+/// The bundled looks use the same Arabic fonts, so `presets/shared` holds one copy.
+/// Every build, export and saved preset still gets its own. A look copied to another
+/// folder finds the fonts next to the app.
+pub(crate) fn shared_font(kit: &Path, name: &str) -> Option<PathBuf> {
+    if !name.starts_with("assets/fonts/resonant_kit/") {
+        return None;
+    }
+    let beside = kit.with_file_name("shared").join(name);
+    if beside.is_file() {
+        return Some(beside);
+    }
+    std::env::current_exe()
+        .ok()?
+        .ancestors()
+        .skip(1)
+        .map(|folder| folder.join("presets/shared").join(name))
+        .find(|path| path.is_file())
 }
 
 pub(crate) fn resolve_asset(root: &Path, asset: &str) -> Result<PathBuf> {

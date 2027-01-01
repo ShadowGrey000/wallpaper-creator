@@ -42,7 +42,7 @@ impl Manager {
 
     fn notes_actions(&self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
-            if !self.draft.details.notes.is_empty() && ui.button("Copy change notes").clicked() {
+            if !self.draft.details.notes.is_empty() && ui.button(t("Copy change notes")).clicked() {
                 ui.ctx().copy_text(self.draft.details.notes.clone());
             }
             if let Some(id) = self.draft.id() {
@@ -62,16 +62,16 @@ impl Manager {
                 crate::workshop::privacy::masked(&self.draft.details.title),
                 self.draft.id().unwrap_or_default()
             ));
-            if ui.button("Copy project title").clicked() {
+            if ui.button(t("Copy project title")).clicked() {
                 ui.ctx().copy_text(self.draft.details.title.clone());
             }
             ui.separator();
-            ui.label("1. In Wallpaper Engine, choose Wallpaper Editor and open the saved project. Reload it if it was already open.");
-            ui.label("2. Choose Workshop → Share Wallpaper on Workshop if the dialog doesn’t open automatically.");
-            ui.label("3. Verify the listing and visibility. Only confirm Publish update when you’re ready.");
+            ui.label(paragraph(ui, "1. In Wallpaper Engine, choose Wallpaper Editor and open the saved project. Reload it if it was already open."));
+            ui.label(paragraph(ui, "2. Choose Workshop → Share Wallpaper on Workshop if the dialog doesn’t open automatically."));
+            ui.label(paragraph(ui, "3. Verify the listing and visibility. Only confirm Publish update when you’re ready."));
             ui.colored_label(
                 pal().accent,
-                "If the button says Publish, close the dialog to avoid creating a duplicate.",
+                t("If the button says Publish, close the dialog to avoid creating a duplicate."),
             );
             ui.separator();
             self.handoff_preview(ui);
@@ -125,14 +125,14 @@ impl Creator {
             .as_ref()
             .is_some_and(|root| project::in_editor(&path, root));
         ui.horizontal_wrapped(|ui|{
-            if ui.button("Back").clicked(){
+            if ui.button(t("Back")).clicked(){
                 manager.discard=manager.unsaved();
                 close=!manager.discard;
             }
             if manager.discard {
-                ui.label("Discard unsaved changes?");
-                if ui.button("Discard").clicked(){close=true;}
-                if ui.button("Keep editing").clicked(){manager.discard=false;}
+                ui.label(t("Discard unsaved changes?"));
+                if ui.button(t("Discard")).clicked(){close=true;}
+                if ui.button(t("Keep editing")).clicked(){manager.discard=false;}
             }else if let Some(id)=id {
                 ui.colored_label(pal().accent,format!("Workshop #{id}"));
                 ui.hyperlink_to("View listing",format!("https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
@@ -150,11 +150,11 @@ impl Creator {
             card(&mut cols[0],|ui|{
                 section(ui,"Listing details");
                 let details=&mut manager.draft.details;
-                ui.label("Title");
+                ui.label(t("Title"));
                 if ui.add(theme::field(&mut details.title).desired_width(f32::INFINITY).char_limit(128)).changed() {manager.tools.report=None;}
-                ui.label("Description");
+                ui.label(t("Description"));
                 if ui.add(TextEdit::multiline(&mut details.description).desired_rows(5).desired_width(f32::INFINITY)).changed() {manager.tools.report=None;}
-                ui.label("Visibility");
+                ui.label(t("Visibility"));
                 ui.horizontal_wrapped(|ui|{
                     for (key,label) in VISIBILITY{
                         ui.selectable_value(&mut details.visibility,key.into(),label);
@@ -163,7 +163,7 @@ impl Creator {
                 {
                     ui.separator();
                     section(ui,"Change notes");
-                    if ui.add(TextEdit::multiline(&mut details.notes).desired_rows(3).desired_width(f32::INFINITY).hint_text("What changed for subscribers?")).changed() {manager.tools.report=None;}
+                    if ui.add(TextEdit::multiline(&mut details.notes).desired_rows(3).desired_width(f32::INFINITY).hint_text(t("What changed for subscribers?"))).changed() {manager.tools.report=None;}
                     manager.notes_actions(ui);
                     muted(ui,"Saved beside Creator. Copy these to Steam separately after the update.");
                 }
@@ -177,15 +177,15 @@ impl Creator {
                     muted(ui, format!("{} KB  ·  Ready for Workshop",meta.len().div_ceil(1024)));
                 }
                 ui.horizontal_wrapped(|ui|{
-                    if ui.button("Choose image").clicked() && let Some(file)=FileDialog::new()
+                    if ui.button(t("Choose image")).clicked() && let Some(file)=FileDialog::new()
                         .add_filter("Thumbnail",&["jpg","jpeg","png","gif"]).pick_file(){
                         manager.replace(Some(file));
                     }
-                    if ui.button("Fit for Workshop").on_hover_text("Center crop a copy and resize to 256 × 256 or smaller. GIFs may lose frames and colors.").clicked(){
+                    if ui.button(t("Fit for Workshop")).on_hover_text(tip("Center crop a copy and resize to 256 × 256 or smaller. GIFs may lose frames and colors.")).clicked(){
                         let input=manager.draft.image().to_path_buf();
                         self.spawn("Fitting a copy of the thumbnail…",move |cancel,_,_|Ok(Event::Fitted(fit(&input,cancel)?)),ctx);
                     }
-                    if manager.draft.replacement.is_some() && ui.button("Reset").clicked(){manager.replace(None);}
+                    if manager.draft.replacement.is_some() && ui.button(t("Reset")).clicked(){manager.replace(None);}
                 });
                 muted(ui,"Square JPEG or GIF, up to 256 × 256 and 1 MB. Fit for Workshop crops a copy.");
                 ui.separator();
@@ -193,7 +193,7 @@ impl Creator {
                     ui.colored_label(pal().danger,error.to_string());
                 }
                 let save_ok=manager.draft.dirty() && manager.draft.validate().is_ok() && (manager.draft.replacement.is_none() || manager.image_check.is_ok());
-                if ui.add_enabled(save_ok,egui::Button::new("Save locally")).clicked(){
+                if ui.add_enabled(save_ok,egui::Button::new(t("Save locally"))).clicked(){
                     match manager.draft.save(){
                         Ok(backup)=>{
                             let project=self.project.as_mut().unwrap();
@@ -238,7 +238,7 @@ impl Creator {
             } else {
                 ui.checkbox(
                     &mut manager.confirmed,
-                    "I checked the linked listing and closed this project in Wallpaper Editor.",
+                    t("I checked the linked listing and closed this project in Wallpaper Editor."),
                 );
             }
             let enabled = installed

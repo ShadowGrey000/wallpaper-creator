@@ -1,4 +1,4 @@
-use crate::{media, project::Kit};
+use crate::project::Kit;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -8,7 +8,6 @@ use std::{
     io::{BufRead, BufReader, Read, Write},
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
-    time::Duration,
 };
 
 const WIKI: &str =
@@ -515,28 +514,7 @@ fn parse_file(path: &Path) -> Result<Vec<Quote>> {
 fn download(url: &str, cancel: &AtomicBool) -> Result<(tempfile::TempDir, File)> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("collection");
-    let windows = std::env::var_os("SystemRoot").context("Missing Windows system directory.")?;
-    let mut command = media::command(Path::new(&windows).join("System32/curl.exe"));
-    command
-        .args([
-            "-q",
-            "--fail",
-            "--silent",
-            "--show-error",
-            "--location",
-            "--proto",
-            "=https",
-            "--max-filesize",
-            "33554432",
-            "--connect-timeout",
-            "15",
-            "--max-time",
-            "120",
-            "--output",
-        ])
-        .arg(&path)
-        .arg(url);
-    media::run(command, cancel, Some(Duration::from_secs(125)), |_| {})?;
+    crate::net::save(url, &path, 32 * 1024 * 1024, cancel)?;
     Ok((dir, File::open(path)?))
 }
 

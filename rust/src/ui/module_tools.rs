@@ -67,13 +67,13 @@ impl Creator {
         ui.collapsing("Module packages and comparison", |ui| {
             result = (|| {
                 ui.horizontal(|ui| -> Result<()> {
-                    if ui.button("Choose source kit").clicked()
+                    if ui.button(t("Choose source kit")).clicked()
                         && let Some(source) = choose_kit()?
                     {
                         tools.selected.clear();
                         tools.source = Some(source);
                     }
-                    if tools.source.is_some() && ui.button("Use active kit").clicked() {
+                    if tools.source.is_some() && ui.button(t("Use active kit")).clicked() {
                         tools.selected.clear();
                         tools.source = None;
                     }
@@ -99,7 +99,7 @@ impl Creator {
                     if ui
                         .add_enabled(
                             !tools.selected.is_empty(),
-                            egui::Button::new("Export module package"),
+                            egui::Button::new(t("Export module package")),
                         )
                         .clicked()
                         && let Some(target) = FileDialog::new()
@@ -111,7 +111,7 @@ impl Creator {
                         self.say(format!("Saved module package to {}", target.display()));
                     }
                 }
-                if ui.button("Compare active and source presets").clicked() {
+                if ui.button(t("Compare active and source presets")).clicked() {
                     if let Some(other) = tools.source.clone() {
                         tools.compare = Some((
                             label(active),
@@ -126,7 +126,7 @@ impl Creator {
                         ));
                     }
                 }
-                if ui.button("Inspect module package").clicked()
+                if ui.button(t("Inspect module package")).clicked()
                     && let Some(folder) = FileDialog::new()
                         .set_title("Choose a module package folder")
                         .pick_folder()
@@ -136,7 +136,7 @@ impl Creator {
                 }
                 if let Some(package) = &tools.package {
                     ui.separator();
-                    ui.label("Package dry run");
+                    ui.label(t("Package dry run"));
                     versions(ui, &package.kit);
                     ScrollArea::vertical()
                         .id_salt("package-files")
@@ -154,7 +154,7 @@ impl Creator {
                         });
                         if active.composition.issues.is_empty()
                             && !active.composition.document.is_null()
-                            && ui.button("Merge into a copy of the active kit").clicked()
+                            && ui.button(t("Merge into a copy of the active kit")).clicked()
                             && let Some(target) = FileDialog::new()
                                 .set_directory(&self.preset_dir)
                                 .set_title("Name the merged kit folder")
@@ -165,7 +165,7 @@ impl Creator {
                             self.refresh_presets();
                             self.say(format!("Saved merged kit to {}", target.display()));
                         }
-                        if ui.button("Import as a new kit").clicked()
+                        if ui.button(t("Import as a new kit")).clicked()
                             && let Some(target) = FileDialog::new()
                                 .set_directory(&self.preset_dir)
                                 .set_title("Name the new kit folder")
@@ -211,7 +211,7 @@ impl Creator {
                     cols[1].strong(right);
                 });
                 if changes.is_empty() {
-                    ui.label("No differences.");
+                    ui.label(t("No differences."));
                 }
                 ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
                     for (group, overrides) in [
@@ -252,7 +252,7 @@ impl Creator {
                         }
                     }
                 });
-                close = ui.button("Close").clicked();
+                close = ui.button(t("Close")).clicked();
             });
             if close {
                 tools.compare = None;
@@ -263,15 +263,15 @@ impl Creator {
             let mut close = false;
             egui::Modal::new(Id::new("module-upgrade")).show(ui.ctx(), |ui| {
                 ui.heading("Module upgrade dry run");
-                ui.label("Close Wallpaper Engine’s editor before installing.");
+                ui.label(t("Close Wallpaper Engine’s editor before installing."));
                 ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
                     for line in &upgrade.summary {
                         ui.label(line);
                     }
                 });
                 ui.horizontal(|ui| {
-                    close = ui.button("Cancel").clicked();
-                    apply = ui.button("Install upgrade").clicked();
+                    close = ui.button(t("Cancel")).clicked();
+                    apply = ui.button(t("Install upgrade")).clicked();
                 });
             });
             if apply {

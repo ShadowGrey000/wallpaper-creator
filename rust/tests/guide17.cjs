@@ -18,45 +18,6 @@ const options = { encoding: 'utf8', env: { ...process.env, WALLPAPER_CREATOR_KIT
 const cli = (...args) => execFileSync(binary, args, options).trim();
 
 const Vec3 = class { constructor(x, y, z) { Object.assign(this, { x, y, z }); } };
-const playback = { PLAYBACK_PLAYING: 1, PLAYBACK_PAUSED: 2, PLAYBACK_STOPPED: 0 };
-
-function parseLrc(text) {
-    const lines = [];
-    for (const raw of text.split(/\r?\n/)) {
-        let rest = raw.trim();
-        const times = [];
-        while (rest.startsWith('[')) {
-            const close = rest.indexOf(']');
-            if (close < 0) break;
-            const tag = rest.slice(1, close);
-            const match = /^(\d+):(\d{2})(?:\.(\d+))?$/.exec(tag);
-            if (!match) { rest = ''; break; }
-            const min = Number(match[1]);
-            const sec = Number(match[2]);
-            const frac = match[3] ? Number(match[3].padEnd(3, '0').slice(0, 3)) : 0;
-            times.push(min * 60000 + sec * 1000 + frac);
-            rest = rest.slice(close + 1);
-        }
-        for (const timeMs of times) lines.push({ timeMs, text: rest.trim() });
-    }
-    lines.sort((a, b) => a.timeMs - b.timeMs);
-    return lines;
-}
-
-function activeLyric(library, media) {
-    if (!media || (!media.playing && !media.paused)) return null;
-    const key = `${media.artist} - ${media.title}`.trim().toLowerCase();
-    const lines = library.get(key);
-    if (!lines || lines.length === 0) return null;
-    const posMs = Math.round(media.position * 1000);
-    let lo = 0, hi = lines.length;
-    while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (lines[mid].timeMs <= posMs) lo = mid + 1; else hi = mid;
-    }
-    return lo > 0 ? lines[lo - 1].text : null;
-}
-
 function findChromiumBinary() {
     const candidates = [
         'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -182,7 +143,7 @@ async function verifyWebExportInHeadlessChromium(indexHtmlPath, profileDir) {
         assert.equal(data.imgComplete, true, 'Local backdrop asset must finish loading in Chromium');
         assert.ok(data.imgNaturalWidth > 0, 'Local backdrop asset must have positive naturalWidth');
         assert.equal(data.imgSrc, 'assets/custom-backdrop.svg');
-        assert.ok(Math.abs(data.kf1.opacity - 0.5) < 1e-9, 'Chromium 17.11 opacity at 1.0s must be 0.5');
+        assert.ok(Math.abs(data.kf1.opacity - 0.5) < 1e-9, 'Chromium opacity at 1.0s must be 0.5');
         assert.deepEqual(data.kf1.position, [20, 10]);
         assert.equal(data.kf1.scale, 1);
         assert.equal(data.at1.opacity, '0.5');
@@ -207,31 +168,7 @@ async function verifyWebExportInHeadlessChromium(indexHtmlPath, profileDir) {
 
 async function main() {
 try {
-    // 1. Verify feasibility report for 17.01-17.11 via CLI.
-    const studies = JSON.parse(cli('--advanced-report'));
-    assert.deepEqual(
-        studies.map(s => s.id),
-        ['17.01', '17.02', '17.03', '17.04', '17.05', '17.06', '17.07', '17.08', '17.09', '17.10', '17.11']
-    );
-    for (const study of studies) {
-        assert.ok(study.supported_platforms.length > 0, study.id);
-        assert.ok(study.dependencies.length > 0, study.id);
-        assert.ok(study.licenses.length > 0, study.id);
-        assert.ok(study.privacy_implications.length > 0, study.id);
-        assert.ok(study.live_runtime_boundary.length > 0, study.id);
-        assert.ok(study.measured_resource_cost.estimated_memory_bytes > 0, study.id);
-    }
-    for (const id of ['17.05', '17.06', '17.07', '17.08']) {
-        const study = studies.find(s => s.id === id);
-        assert.ok(study.prototype_status.toLowerCase().includes('baseline'), `${id} must label baseline prototype`);
-        assert.ok(study.prototype_status.toLowerCase().includes('blocked'), `${id} must report neural model blocker`);
-    }
-    for (const id of ['17.09', '17.10', '17.11']) {
-        const study = studies.find(s => s.id === id);
-        assert.ok(study.prototype_status.startsWith('Go'), `${id} must record go/no-go decision`);
-    }
-
-    // 2. 17.01 -> Guide 02 weather.js hook reuse (rain, wind, fog + expiry revert).
+    // Live weather changes the same settings as a person would: rain, wind and fog, then back.
     const weatherSource = fs.readFileSync(path.join(root, 'src/project/weather.js'), 'utf8')
         + '\n' + fs.readFileSync(path.join(root, 'src/project/ambient.js'), 'utf8');
     const fog = { instance: {} };
@@ -264,88 +201,29 @@ try {
     );
     weatherMod.init();
     weatherMod.update();
-    assert.equal(weatherLayers.size, 0, 'offline default should have no active rain layer');
+    assert.equal(weatherLayers.size, 0, 'the default should have no active rain layer');
 
-    // Apply mapped 17.01 rain + wind observation.
+    // A windy, rainy observation from the live weather helper.
     weatherMod.applyUserProperties({
         resonant_rain_enabled: true, resonant_rain_density: 0.74, resonant_rain_speed: 1142,
         resonant_wind_speed: 0.5, resonant_wind_direction: 18
     });
     weatherMod.update();
-    assert.equal(weatherLayers.get('Rain streaks').visible, true, '17.01 rain should activate Guide 02 rain');
-    assert.ok(weatherShared.resonantWeatherWind.x > 0, '17.01 wind should drive Guide 02 wind vector');
-    assert.ok(fog.instance.controlpoint7.x > 0, '17.01 wind should drive Guide 02 fog');
+    assert.equal(weatherLayers.get('Rain streaks').visible, true, 'live rain should start the rain layer');
+    assert.ok(weatherShared.resonantWeatherWind.x > 0, 'live wind should drive the shared wind');
+    assert.ok(fog.instance.controlpoint7.x > 0, 'live wind should drive the fog');
 
-    // Revert to offline local settings on cache expiration.
+    // Turning live weather off restores the person's own settings.
     weatherMod.applyUserProperties({
         resonant_rain_enabled: false, resonant_rain_density: 0.35, resonant_rain_speed: 950,
         resonant_wind_speed: 0, resonant_wind_direction: 0
     });
     weatherMod.update();
-    assert.equal(weatherLayers.get('Rain streaks').visible, false, 'expired cache should revert Guide 02 rain');
-    assert.ok(fog.instance.controlpoint7.z > 10000, 'expired cache should revert Guide 02 fog wind');
+    assert.equal(weatherLayers.get('Rain streaks').visible, false, 'turning it off should stop the rain');
+    assert.ok(fog.instance.controlpoint7.z > 10000, 'turning it off should calm the fog');
     weatherMod.destroy();
 
-    // 3. 17.04 -> Guide 01 music.js media timeline hook reuse (seek backward, pause, track change).
-    const musicSource = fs.readFileSync(path.join(root, 'src/project/music.js'), 'utf8')
-        .replace('/*CREATOR_MUSIC_BLOOM*/', 'bloomstrength');
-    const musicShared = {};
-    const musicLayers = new Map([
-        'Album cover', 'Album placeholder', 'Now playing', 'Now playing artist',
-        'Playback remaining', 'Progress track', 'Progress fill', 'Reactive particles', 'Dust motes'
-    ].map(n => ['Resonant Kit - ' + n, { name: 'Resonant Kit - ' + n, visible: false, text: '', instance: {}, stop() {}, play() {} }]));
-    const musicEngine = {
-        userProperties: {
-            resonant_music_panel: true, resonant_music_progress: true, resonant_music_replace_quotes: false,
-            resonant_music_bass: false, resonant_music_particles: false, resonant_music_route: 'bloom',
-            resonant_music_cap: 0.5, resonant_music_amount: 1, resonant_music_low_bin: 0,
-            resonant_music_high_bin: 63, resonant_music_gain: 1, resonant_music_attack: 50,
-            resonant_music_release: 150, resonant_music_threshold: 0.2, resonant_music_cooldown: 180,
-            resonant_music_velocity: 1, resonant_music_glow: 1, resonant_music_burst: 1,
-            resonant_music_clock_color: false, resonant_music_particle_color: false, resonant_music_glow_color: false
-        },
-        runtime: 0, frametime: 0.5,
-        canvasSize: { x: 1280, y: 720 }, screenResolution: { x: 1280, y: 720 },
-        registerAudioBuffers: () => ({ average: Array(64).fill(0) })
-    };
-    const musicMod = vm.runInNewContext(
-        musicSource.replace(/export function (\w+)/g, 'exports.$1 = function $1') + '\nexports;',
-        {
-            engine: musicEngine, shared: musicShared, Vec3, MediaPlaybackEvent: playback,
-            thisScene: { getLayer: n => musicLayers.get(n), enumerateLayers: () => [...musicLayers.values()] },
-            exports: {}
-        }
-    );
-    const lyricsLib = new Map([
-        ['synth artist - signal one', parseLrc('[00:10.00]Synthetic chorus\n[00:02.00]Synthetic verse one\n[00:15.00]Synthetic bridge\n')]
-    ]);
-    musicMod.init();
-    musicMod.mediaPropertiesChanged({ artist: 'Synth Artist', title: 'Signal One' });
-    musicMod.mediaPlaybackChanged({ state: playback.PLAYBACK_PLAYING });
-    musicMod.mediaTimelineChanged({ position: 16, duration: 30 });
-    musicMod.update();
-    assert.equal(activeLyric(lyricsLib, musicShared.resonantMusic), 'Synthetic bridge');
-
-    // Seek backward resynchronizes highlight.
-    musicMod.mediaTimelineChanged({ position: 3, duration: 30 });
-    musicMod.update();
-    assert.equal(activeLyric(lyricsLib, musicShared.resonantMusic), 'Synthetic verse one');
-
-    // Pause freezes position and keeps highlight.
-    musicMod.mediaPlaybackChanged({ state: playback.PLAYBACK_PAUSED });
-    musicEngine.runtime += 10;
-    musicMod.update();
-    assert.equal(musicShared.resonantMusic.paused, true);
-    assert.equal(activeLyric(lyricsLib, musicShared.resonantMusic), 'Synthetic verse one');
-
-    // Track change to unmatched track hides lyrics.
-    musicMod.mediaPropertiesChanged({ artist: 'Other Artist', title: 'No Lyrics Track' });
-    musicMod.mediaPlaybackChanged({ state: playback.PLAYBACK_PLAYING });
-    musicMod.mediaTimelineChanged({ position: 5, duration: 30 });
-    musicMod.update();
-    assert.equal(activeLyric(lyricsLib, musicShared.resonantMusic), null);
-
-    // 4. 17.10 + 17.11 -> Separate offline Web wallpaper export with local asset, compatibility report, and keyframe playback.
+    // Separate offline Web wallpaper export with local asset, compatibility report, and keyframe playback.
     const webDir = path.join(temp, 'web-clock-export');
     const settingsPath = path.join(temp, 'web-settings.json');
     const keyframesPath = path.join(temp, 'web-keyframes.json');
@@ -400,7 +278,7 @@ try {
         assert.ok(!content.includes('http://') && !content.includes('https://'), 'Web export must stay 100% offline');
     }
 
-    // Execute generated app.js in a minimal DOM sandbox to verify runtime clock + 17.11 keyframe playback.
+    // Execute generated app.js in a minimal DOM sandbox to verify runtime clock + keyframe playback.
     const makeEl = () => ({ style: {}, textContent: '' });
     const dom = {
         'clock-widget': makeEl(),
@@ -416,7 +294,7 @@ try {
     };
     vm.runInNewContext(webJs + '\nwindow.__evalKf = evaluateClockKeyframes; window.__render = render;', webSandbox);
     const kfAt1 = webSandbox.window.__evalKf(1.0);
-    assert.ok(Math.abs(kfAt1.opacity - 0.5) < 1e-9, '17.11 linear opacity at 1.0s must be 0.5');
+    assert.ok(Math.abs(kfAt1.opacity - 0.5) < 1e-9, 'linear opacity at 1.0s must be 0.5');
     assert.deepEqual(Array.from(kfAt1.position), [20, 10]);
     assert.equal(kfAt1.scale, 1.0);
 
@@ -437,7 +315,7 @@ try {
     );
     assert.equal(browserCheck.verified, true, `Expected headless Chromium verification: ${browserCheck.reason || ''}`);
 
-    // 5. 17.10 + 17.11 -> Verify independent scratch Scene build, Scene overwrite guard, and SceneScript keyframe export.
+    // Verify independent scratch Scene build, Scene overwrite guard, and SceneScript keyframe export.
     const synthMp4 = path.join(temp, 'synth-scene.mp4');
     execFileSync('ffmpeg', [
         '-y', '-f', 'lavfi', '-i', 'color=c=0x112233:s=320x180:d=1',
@@ -457,7 +335,7 @@ try {
     assert.notEqual(clobberAttempt.status, 0, 'Web export must refuse to overwrite a Scene project folder');
     assert.equal(fs.readFileSync(path.join(builtSceneDir, 'scene.json'), 'utf8'), sceneJsonBefore);
 
-    // Export 17.11 SceneScript keyframes into the real scratch Scene project without altering scene.json.
+    // Export SceneScript keyframes into the real scratch Scene project without altering scene.json.
     const exportedScripts = JSON.parse(cli('--export-keyframes-scene', keyframesPath, builtSceneDir));
     assert.equal(exportedScripts.length, 1);
     const clockScriptPath = path.join(builtSceneDir, 'scripts', 'creator_keyframes_clock.js');
@@ -481,7 +359,7 @@ try {
     assert.equal(thisLayer.origin.y, 10);
     assert.equal(thisLayer.origin.z, 5);
 
-    console.log(`guide17.cjs passed (browser=${browserCheck.browser}):`, studies.map(s => `${s.id} (${s.measured_resource_cost.measured_eval_micros}us)`).join(', '));
+    console.log(`guide17.cjs passed (browser=${browserCheck.browser})`);
 } finally {
     await new Promise(r => setTimeout(r, 200));
     fs.rmSync(temp, { recursive: true, force: true });

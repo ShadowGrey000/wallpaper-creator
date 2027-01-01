@@ -80,7 +80,7 @@ impl Creator {
 
     fn appearance_menu(&mut self, ui: &mut Ui) {
         let mut chosen = None;
-        ui.menu_button("Theme", |ui| {
+        ui.menu_button(t("Theme"), |ui| {
             ui.set_min_width(170.);
             for theme in &theme::THEMES {
                 let selected = theme.name == pal().name;
@@ -122,25 +122,25 @@ impl Creator {
             }
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("Zoom");
+                ui.label(t("Zoom"));
                 let zoom = ui.ctx().zoom_factor();
-                if ui.small_button("−").on_hover_text("Smaller (Ctrl+-)").clicked() {
+                if ui.small_button("−").on_hover_text(tip("Smaller (Ctrl+-)")).clicked() {
                     ui.ctx().set_zoom_factor((zoom - 0.1).max(0.7));
                 }
                 if ui
                     .small_button(format!("{:.0}%", zoom * 100.))
-                    .on_hover_text("Reset (Ctrl+0)")
+                    .on_hover_text(tip("Reset (Ctrl+0)"))
                     .clicked()
                 {
                     ui.ctx().set_zoom_factor(1.);
                 }
-                if ui.small_button("+").on_hover_text("Larger (Ctrl++)").clicked() {
+                if ui.small_button("+").on_hover_text(tip("Larger (Ctrl++)")).clicked() {
                     ui.ctx().set_zoom_factor((zoom + 0.1).min(2.));
                 }
             });
         })
         .response
-        .on_hover_text("App theme and zoom");
+        .on_hover_text(tip("App theme and zoom"));
         if let Some(name) = chosen {
             theme::select(ui.ctx(), name);
             self.prefs.theme = name.into();
@@ -152,27 +152,39 @@ impl Creator {
     pub(super) fn navigation_bar(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             self.appearance_menu(ui);
-            if self.settings.is_some() || self.workshop.is_some() || self.project_tools.is_some() {
+            self.help_menu(ui);
+            if self.settings.is_some()
+                || self.workshop.is_some()
+                || self.project_tools.is_some()
+                || self.extras.is_some()
+            {
                 return;
             }
             ui.add_enabled_ui(self.job.is_none(), |ui| {
                 if ui
-                    .selectable_label(self.displays.open, "Displays")
+                    .selectable_label(self.displays.open, t("Displays"))
                     .clicked()
                 {
                     self.displays.open = !self.displays.open;
                 }
-                if ui.selectable_label(self.library.open, "Library").clicked() && !self.library.open
+                if ui
+                    .selectable_label(self.weather.open, t("Weather"))
+                    .on_hover_text(tip("Live local weather on your wallpapers"))
+                    .clicked()
+                {
+                    self.weather.open = !self.weather.open;
+                }
+                if ui.selectable_label(self.library.open, t("Library")).clicked() && !self.library.open
                 {
                     self.batch.open = false;
                     self.open_library(ctx);
                 }
-                if ui.selectable_label(self.batch.open, "Batch").clicked() && !self.batch.open {
+                if ui.selectable_label(self.batch.open, t("Batch")).clicked() && !self.batch.open {
                     self.library.open = false;
                     self.open_batch();
                 }
                 if ui
-                    .selectable_label(!self.library.open && !self.batch.open, "Create")
+                    .selectable_label(!self.library.open && !self.batch.open, t("Create"))
                     .clicked()
                 {
                     self.library.open = false;
@@ -227,8 +239,8 @@ impl Creator {
             muted(ui, format!("{} × {}", project.width, project.height));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 close = ui
-                    .small_button("Close")
-                    .on_hover_text("Closes the project here. Its files stay where they are.")
+                    .small_button(t("Close"))
+                    .on_hover_text(tip("Closes the project here. Its files stay where they are."))
                     .clicked();
             });
         });
@@ -242,14 +254,21 @@ impl Creator {
                     self.display(false, ctx);
                 }
                 self.displays.picker(ui, "existing-project-display");
-                if ui.button("Preview").clicked() {
+                if ui.button(t("Preview")).clicked() {
                     self.display(true, ctx);
                 }
             }
-            if ui.button("Edit project settings").clicked() {
+            if ui.button(t("Edit project settings")).clicked() {
                 self.open_settings(Some(project.clone()), self.control, "", None);
             }
-            if ui.button("Open project folder").clicked()
+            if ui
+                .button(t("Videos, lyrics and depth"))
+                .on_hover_text(tip("Add more videos, synced lyrics or picture depth"))
+                .clicked()
+            {
+                self.open_extras(project);
+            }
+            if ui.button(t("Open project folder")).clicked()
                 && let Some(folder) = project.path.parent()
                 && let Err(error) = open::that(folder)
             {
@@ -259,20 +278,20 @@ impl Creator {
                 .editor_root
                 .as_ref()
                 .is_some_and(|root| !project::in_editor(&project.path, root))
-                && ui.button("Add to editor").clicked()
+                && ui.button(t("Add to editor")).clicked()
             {
                 self.add_to_editor(ctx);
             }
-            if ui.button("Workshop Manager").clicked() {
+            if ui.button(t("Workshop Manager")).clicked() {
                 self.open_workshop(project);
             }
-            if ui.button("Diagnostics & cleanup").clicked() {
+            if ui.button(t("Diagnostics & cleanup")).clicked() {
                 self.project_tools = Some(performance::ProjectTools::open(
                     project.path.clone(),
                     project.title.clone(),
                 ));
             }
-            if ui.button("Relink missing assets").clicked() {
+            if ui.button(t("Relink missing assets")).clicked() {
                 self.start_relink(project.path.clone(), ctx);
             }
         });
@@ -289,8 +308,8 @@ impl Creator {
         ui.horizontal(|ui| {
             section(ui, "Choose a look");
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.checkbox(&mut self.gallery.low_motion, "Low motion")
-                    .on_hover_text("Shows the calmer version of each look where one exists.");
+                ui.checkbox(&mut self.gallery.low_motion, t("Low motion"))
+                    .on_hover_text(tip("Shows the calmer version of each look where one exists."));
             });
         });
         muted(
@@ -388,6 +407,8 @@ impl Creator {
         let hovering = ctx.input(|input| !input.raw.hovered_files.is_empty());
         let wide = ui.available_width() >= 880.;
         self.restore_draft();
+        self.update_notice(ui);
+        self.ffmpeg_card(ui, ctx);
         let main = |app: &mut Self, ui: &mut Ui| {
             card(ui, |ui| {
                 if let Some(project) = app.project.clone() {
@@ -401,24 +422,24 @@ impl Creator {
                     ui.heading(if hovering {
                         "Release to open video setup"
                     } else {
-                        "Drop a video here"
+                        "Drop a video or picture here"
                     });
-                    muted(ui, "MP4, MKV, MOV, WebM and more. Drop several to start a batch.");
+                    muted(ui, "MP4, MKV, MOV, WebM, PNG, JPG, GIF and more. Drop several to start a batch.");
                     ui.add_space(6.0);
                     let label = if app.project.is_some() {
-                        "Choose another video"
+                        "Choose another file"
                     } else {
-                        "Choose video"
+                        "Choose video or picture"
                     };
                     if ui
                         .add(theme::filled(label).min_size(vec2(170., 38.)))
-                        .on_hover_text("Ctrl+O")
+                        .on_hover_text(tip("Ctrl+O"))
                         .clicked()
                     {
                         app.choose_video(ctx);
                     }
                     ui.add_space(4.0);
-                    if ui.link("Open existing project").clicked() {
+                    if ui.link(t("Open existing project")).clicked() {
                         app.choose_project();
                     }
                     ui.add_space(8.0);
@@ -434,17 +455,17 @@ impl Creator {
                 ui.separator();
                 section(ui, "Next wallpaper");
                 ui.horizontal_wrapped(|ui| {
-                    ui.selectable_value(&mut app.control, true, "Styled")
-                        .on_hover_text("Starts with the look's own colors, widgets and effects.");
-                    ui.selectable_value(&mut app.control, false, "Plain")
-                        .on_hover_text("Same controls, with the optional effects turned off.");
+                    ui.selectable_value(&mut app.control, true, t("Styled"))
+                        .on_hover_text(tip("Starts with the look's own colors, widgets and effects."));
+                    ui.selectable_value(&mut app.control, false, t("Plain"))
+                        .on_hover_text(tip("Same controls, with the optional effects turned off."));
                 });
                 app.active_kit(ui, app.control);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Edit settings for the next video").clicked() {
+                    if ui.button(t("Edit settings for the next video")).clicked() {
                         app.open_settings(None, app.control, "", None);
                     }
-                    if ui.button("Open presets folder").clicked()
+                    if ui.button(t("Open presets folder")).clicked()
                         && let Err(error) = open::that(&app.preset_dir)
                     {
                         app.fail(error.into());
@@ -456,14 +477,14 @@ impl Creator {
                 ui.add(egui::Label::new(RichText::new(&output).color(pal().muted)).truncate())
                     .on_hover_text(output);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Change folder").clicked()
+                    if ui.button(t("Change folder")).clicked()
                         && let Some(folder) = app.choose_folder(&app.output.clone())
                     {
                         app.output = folder;
                     }
                     ui.add_enabled_ui(app.engine.is_some(), |ui| {
-                        ui.checkbox(&mut app.apply_after, "Apply after building")
-                            .on_disabled_hover_text("Wallpaper Engine was not found.");
+                        ui.checkbox(&mut app.apply_after, t("Apply after building"))
+                            .on_disabled_hover_text(tip("Wallpaper Engine was not found."));
                     });
                 });
             });

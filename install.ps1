@@ -165,8 +165,12 @@ param([switch]$Yes, [switch]$Uninstall)
             Invoke-WebRequest -UseBasicParsing -Uri "$releases/download/$tag/$name.sha256" -OutFile (Join-Path $work 'expected.txt')
             return ([IO.File]::ReadAllText((Join-Path $work 'expected.txt')) -split '\s')[0]
         }
-        # GitHub keeps a hash of every file it serves.
-        $data = Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/$repo/releases/tags/$tag"
+        # GitHub keeps a hash of every file it serves. The release page has no hourly limit, unlike the API.
+        try {
+            $page = (Invoke-WebRequest -UseBasicParsing "$releases/expanded_assets/$tag").Content
+            if ($page -match "(?s)/$([regex]::Escape($name))`"(?:(?!/releases/download/).)*?sha256:([0-9a-f]{64})") { return $Matches[1] }
+        } catch { }
+        try { $data = Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/$repo/releases/tags/$tag" } catch { return }
         ("$(($data.assets | Where-Object { $_.name -eq $name }).digest)" -replace '^sha256:')
     }
     function Save-Release($name, $file) {
@@ -198,7 +202,9 @@ param([switch]$Yes, [switch]$Uninstall)
             } finally { $out.Dispose() }
         } finally { $response.Dispose() }
         Write-Step 'Download' $size
-        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne (Get-Expected $name)) { throw 'The download does not match its checksum. Run this again.' }
+        $expected = Get-Expected $name
+        if (!$expected) { throw 'GitHub did not give the checksum of the download, so nothing was installed. Try again later.' }
+        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) { throw 'The download does not match its checksum. Run this again.' }
         Write-Step 'Checksum' 'verified'
     }
     # Expand-Archive draws a progress banner over the logo in Windows PowerShell.
@@ -229,10 +235,14 @@ param([switch]$Yes, [switch]$Uninstall)
     function Stop-App {
         $running = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$appFolder\", 'OrdinalIgnoreCase') })
         if (!$running) { return }
-        if (!(Confirm-Choice "$($app.title) is running. Close it now? Anything it is working on stops." $true) -or $Yes) {
+        # A background helper has no window or unsaved work, so it is not worth a question.
+        $helper = @(if (Get-Command Get-Helper -ErrorAction SilentlyContinue) { Get-Helper })
+        $open = @($running | Where-Object { $helper -notcontains $_.Id })
+        if ($open -and (!(Confirm-Choice "$($app.title) is running. Close it now? Anything it is working on stops." $true) -or $Yes)) {
             throw "Close $($app.title), then run this again. Nothing was changed."
         }
-        $running | Stop-Process -Force
+        if ($helper) { Stop-Helper }
+        $running | Where-Object { !$_.HasExited } | Stop-Process -Force
         $running | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
     }
     function Install-App {
@@ -297,6 +307,7 @@ param([switch]$Yes, [switch]$Uninstall)
             }
         } finally {
             Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+            if (Get-Command Start-Helper -ErrorAction SilentlyContinue) { Start-Helper }
         }
         Write-Step 'Files' $appFolder
         if ($kept) { Write-Step 'Kept' "$kept $(if ($kept -eq 1) { 'file' } else { 'files' }) changed since the last install" }
@@ -341,6 +352,28 @@ param([switch]$Yes, [switch]$Uninstall)
             if (!$LASTEXITCODE) { Write-Step 'FFmpeg' 'installed'; return }
         }
         Write-Note 'FFmpeg is missing. Install it with: winget install Gyan.FFmpeg'
+    }
+    # Live weather runs as a second copy of the app in the notification area.
+    function Get-Helper {
+        $exe = Join-Path $appFolder $app.exe
+        Get-CimInstance Win32_Process -Filter "CommandLine LIKE '%--weather-service%'" | Where-Object { $_.ExecutablePath -eq $exe } | ForEach-Object { $_.ProcessId }
+    }
+    function Stop-Helper {
+        # When uninstalling, it first puts the wallpapers' own weather settings back.
+        if ($Uninstall) { Start-Process -FilePath (Join-Path $appFolder $app.exe) -ArgumentList '--stop-weather' -Wait }
+        else { $ui.weather = $true }
+    }
+    function Start-Helper {
+        if ($ui.weather) { Start-Process -FilePath (Join-Path $appFolder $app.exe) -ArgumentList '--weather-service' }
+    }
+    function Remove-Extras {
+        $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+        $name = 'Wallpaper Creator weather'
+        $entry = (Get-ItemProperty -LiteralPath $run -ErrorAction SilentlyContinue).$name
+        if ("$entry".StartsWith(('"' + (Join-Path $appFolder $app.exe)), 'OrdinalIgnoreCase')) { Remove-ItemProperty -LiteralPath $run -Name $name }
+        # The optional AI tools the app downloaded.
+        $models = Join-Path $env:LOCALAPPDATA 'Wallpaper Creator\models'
+        if (Test-Path -LiteralPath $models) { Remove-Item -LiteralPath $models -Recurse -Force }
     }
 
     if (![Environment]::Is64BitOperatingSystem) { throw 'Wallpaper Creator needs 64-bit Windows.' }

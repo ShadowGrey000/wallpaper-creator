@@ -436,7 +436,7 @@ impl Creator {
             }
             self.batch_intake(paths, None, ctx);
         } else if let Some(path) = paths.into_iter().next() {
-            self.probe(path, ctx);
+            self.open_source(path, ctx);
         }
     }
 
@@ -447,9 +447,15 @@ impl Creator {
             "Reading batch videos",
             move |cancel, _, _| {
                 let mut items = Vec::new();
-                for path in paths {
+                for mut path in paths {
                     if cancel.load(Ordering::Relaxed) {
                         break;
+                    }
+                    // A picture that can't be converted shows up as an unreadable source.
+                    if let Ok(video) =
+                        media::stills::clip(&path, &Default::default(), cancel, |_, _| {})
+                    {
+                        path = video;
                     }
                     let item = Intake::read(path, cancel);
                     if cancel.load(Ordering::Relaxed) {
@@ -527,7 +533,7 @@ impl Creator {
         let mut add = false;
         ui.horizontal_wrapped(|ui| {
             if ui
-                .add_enabled(!self.batch.running(), egui::Button::new("Back"))
+                .add_enabled(!self.batch.running(), egui::Button::new(t("Back")))
                 .clicked()
             {
                 self.batch.open = false;
@@ -535,10 +541,10 @@ impl Creator {
             add = ui
                 .add_enabled(
                     !self.batch.running() && self.batch.load_error.is_none(),
-                    egui::Button::new("Add videos…"),
+                    egui::Button::new(t("Add videos…")),
                 )
                 .clicked();
-            if ui.button("Output folder…").clicked()
+            if ui.button(t("Output folder…")).clicked()
                 && let Some(path) = FileDialog::new()
                     .set_title("Choose the batch output folder")
                     .pick_folder()
@@ -589,18 +595,18 @@ impl Creator {
                     },
                 );
                 if self.batch.paused {
-                    if ui.button("Resume queue").clicked() {
+                    if ui.button(t("Resume queue")).clicked() {
                         self.resume_batch(ctx);
                     }
                 } else if (waiting > 0 || self.batch.running())
-                    && ui.button("Pause after current job").clicked()
+                    && ui.button(t("Pause after current job")).clicked()
                 {
                     self.pause_batch();
                 }
             });
         }
         if add
-            && let Some(paths) = video_dialog("Choose wallpaper videos")
+            && let Some(paths) = source_dialog("Choose wallpaper videos or pictures")
                 .add_filter("All files", &["*"])
                 .pick_files()
         {
@@ -615,12 +621,12 @@ impl Creator {
 
         let duplicates = self.batch.duplicates();
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Select valid inputs").clicked() {
+            if ui.button(t("Select valid inputs")).clicked() {
                 for (row, duplicate) in self.batch.rows.iter_mut().zip(&duplicates) {
                     row.selected = row.editable() && row.item.source.is_ok() && !duplicate;
                 }
             }
-            if ui.button("Clear selection").clicked() {
+            if ui.button(t("Clear selection")).clicked() {
                 for row in &mut self.batch.rows {
                     row.selected = false;
                 }
@@ -628,7 +634,7 @@ impl Creator {
         });
         card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Creation preset");
+                ui.label(t("Creation preset"));
                 ComboBox::from_id_salt("batch-shared-preset")
                     .selected_text(
                         self.batch
@@ -637,7 +643,7 @@ impl Creator {
                             .unwrap_or("Current settings"),
                     )
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.batch.preset_name, None, "Current settings");
+                        ui.selectable_value(&mut self.batch.preset_name, None, t("Current settings"));
                         for name in self.creations.entries.keys() {
                             ui.selectable_value(
                                 &mut self.batch.preset_name,
@@ -646,7 +652,7 @@ impl Creator {
                             );
                         }
                     });
-                if ui.button("Apply to selected").clicked() {
+                if ui.button(t("Apply to selected")).clicked() {
                     let selected = self.batch.preset_name.clone();
                     let name = selected.as_deref();
                     let recipe = name
@@ -661,7 +667,7 @@ impl Creator {
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label("Filename template");
+                ui.label(t("Filename template"));
                 ui.text_edit_singleline(&mut self.batch.template);
                 muted(
                     ui,
@@ -674,12 +680,12 @@ impl Creator {
                 for ((w, h), enabled) in SIZES.into_iter().zip(&mut self.batch.dimensions) {
                     ui.checkbox(enabled, format!("{w} × {h}"));
                 }
-                ui.checkbox(&mut self.batch.custom, "Custom");
+                ui.checkbox(&mut self.batch.custom, t("Custom"));
                 ui.add_enabled_ui(self.batch.custom, |ui| {
                     dimension(ui, &mut self.batch.width, &mut self.batch.height);
                 });
                 fit_picker(ui, "batch-variant-fit", &mut self.batch.fit);
-                if ui.button("Expand selected source rows").clicked() {
+                if ui.button(t("Expand selected source rows")).clicked() {
                     self.batch.variant_error = self.batch.expand().err().map(|err| err.to_string());
                 }
             });
@@ -728,11 +734,11 @@ impl Creator {
                             if ui
                                 .add_enabled(
                                     !canceling,
-                                    egui::Button::new(if canceling {
+                                    egui::Button::new(t(if canceling {
                                         "Canceling…"
                                     } else {
                                         "Cancel job"
-                                    }),
+                                    })),
                                 )
                                 .clicked()
                             {
@@ -740,7 +746,7 @@ impl Creator {
                             }
                         }
                         _ if row.retryable() && !duplicate && row.item.source.is_ok()
-                            && ui.button("Retry job").clicked() => {
+                            && ui.button(t("Retry job")).clicked() => {
                                 action = Some((row.id, RowAction::Retry));
                             }
                         _ => {}
@@ -804,7 +810,7 @@ impl Creator {
             self.batch.persist();
         }
         if let Some(group) = replace
-            && let Some(path) = video_dialog("Replace a batch source")
+            && let Some(path) = source_dialog("Replace a batch source")
                 .add_filter("All files", &["*"])
                 .pick_file()
         {
@@ -838,10 +844,10 @@ fn dimension(ui: &mut Ui, width: &mut u32, height: &mut u32) {
 
 fn fit_picker(ui: &mut Ui, id: &str, fit: &mut Fit) {
     ComboBox::from_id_salt(id)
-        .selected_text(fit.label())
+        .selected_text(t(fit.label()))
         .show_ui(ui, |ui| {
             for &mode in Fit::ITEMS {
-                ui.selectable_value(fit, mode, mode.label());
+                ui.selectable_value(fit, mode, t(mode.label()));
             }
         });
 }
@@ -876,17 +882,17 @@ fn draw_row(
                 ),
             );
         }
-        if editable && !working && ui.button("Relink source…").clicked() {
+        if editable && !working && ui.button(t("Relink source…")).clicked() {
             *replace = Some(row.group);
         }
         if !matches!(row.state, State::Waiting(_) | State::Active(_))
-            && ui.button("Remove").clicked()
+            && ui.button(t("Remove")).clicked()
         {
             *remove = Some(row.id);
         }
     });
     if duplicate {
-        ui.colored_label(pal().danger, "Duplicate source");
+        ui.colored_label(pal().danger, t("Duplicate source"));
     }
     if let Err(message) = source {
         ui.colored_label(pal().danger, message);
@@ -899,7 +905,7 @@ fn draw_row(
             ));
         }
         State::Active(_) => {
-            ui.label("Exporting");
+            ui.label(t("Exporting"));
         }
         State::Complete(path) => {
             ui.label(format!("Saved {}", path.display()));
@@ -931,13 +937,13 @@ fn draw_row(
     .count();
     ui.collapsing(format!("Job settings · {count} overrides"), |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label("Audio");
+            ui.label(t("Audio"));
             ComboBox::from_id_salt("batch-audio")
                 .selected_text(overrides.audio.map_or("Inherit", |mode| mode.label()))
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut overrides.audio, None, "Inherit");
+                    ui.selectable_value(&mut overrides.audio, None, t("Inherit"));
                     for &mode in Audio::ITEMS {
-                        ui.selectable_value(&mut overrides.audio, Some(mode), mode.label());
+                        ui.selectable_value(&mut overrides.audio, Some(mode), t(mode.label()));
                     }
                 });
             let duration = source
@@ -958,7 +964,7 @@ fn draw_row(
             );
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label("Thumbnail");
+            ui.label(t("Thumbnail"));
             ComboBox::from_id_salt("batch-thumbnail")
                 .selected_text(
                     overrides
@@ -966,7 +972,7 @@ fn draw_row(
                         .map_or("Inherit", |mode| mode.label()),
                 )
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut overrides.thumbnail_mode, None, "Inherit");
+                    ui.selectable_value(&mut overrides.thumbnail_mode, None, t("Inherit"));
                     for mode in [ThumbnailMode::Frame, ThumbnailMode::Gif] {
                         ui.selectable_value(
                             &mut overrides.thumbnail_mode,
@@ -981,17 +987,17 @@ fn draw_row(
                 &mut overrides.thumbnail,
                 row.preset.video.thumbnail.unwrap_or(0.0),
             );
-            if ui.button("Reset overrides").clicked() {
+            if ui.button(t("Reset overrides")).clicked() {
                 *overrides = Overrides::default();
             }
         });
         ui.horizontal_wrapped(|ui| {
             if let Some(variant) = &mut row.variant {
-                ui.label("Variant");
+                ui.label(t("Variant"));
                 dimension(ui, &mut variant.width, &mut variant.height);
                 fit_picker(ui, "batch-row-fit", &mut variant.fit);
             }
-            ui.label("MP4 budget (MB)");
+            ui.label(t("MP4 budget (MB)"));
             ui.add(egui::DragValue::new(&mut row.budget_mb).range(0..=100_000));
             muted(ui, "0 = unlimited");
         });

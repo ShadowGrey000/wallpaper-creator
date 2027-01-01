@@ -465,7 +465,9 @@ def build(output, number, low_motion):
         # The panel uses the original solid material from the music module.
         art_assets.extend(a for a in data["assets"] if a.endswith("/music_solid.json"))
     assets = sorted({a for m in selected for a in m["assetPaths"]})
-    for asset in [a for a in assets if not (root / "assets" / a).is_file()]:
+    # Every look finds the Arabic fonts in presets/shared.
+    for asset in [a for a in assets if not a.startswith("fonts/resonant_kit/")
+                  and not (root / "assets" / a).is_file()]:
         dest = root / "assets" / asset
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / "assets" / asset, dest)

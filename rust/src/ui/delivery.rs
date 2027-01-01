@@ -129,7 +129,7 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
     section(ui, "Encoding profile");
     if o.codec == Codec::Av1 {
         labeled(ui, "AV1 profile", |ui| {
-            ui.label("Main");
+            ui.label(t("Main"));
         });
     } else {
         let mut profile = o.advanced.profile;
@@ -167,7 +167,7 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
         });
     }
     if o.allows_tier() {
-        ui.checkbox(&mut o.advanced.high_tier, "High tier");
+        ui.checkbox(&mut o.advanced.high_tier, t("High tier"));
     }
     if matches!(o.device, Device::Cpu | Device::Nvenc) {
         let mut tune = o.advanced.tune;
@@ -190,13 +190,13 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
     section(ui, "Frame structure");
     optional_u32(ui, "gop", "Keyframe interval", &mut o.gop, 60, 1..=100000);
     if o.allows_weighted() {
-        ui.checkbox(&mut o.advanced.weighted_prediction, "Weighted prediction")
-            .on_hover_text("Disables B-frames on NVENC.");
+        ui.checkbox(&mut o.advanced.weighted_prediction, t("Weighted prediction"))
+            .on_hover_text(tip("Disables B-frames on NVENC."));
     }
     o.sync_encoder();
     if o.allows_b() {
         let mut reorder = o.bframes != Some(0);
-        if ui.checkbox(&mut reorder, "Frame reordering").changed() {
+        if ui.checkbox(&mut reorder, t("Frame reordering")).changed() {
             o.bframes = if reorder { None } else { Some(0) };
         }
         if reorder {
@@ -223,16 +223,16 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
         muted(ui, "The current profile or tuning disables B-frames.");
     }
     if o.allows_aud() {
-        ui.checkbox(&mut o.advanced.aud, "Insert access unit delimiters");
+        ui.checkbox(&mut o.advanced.aud, t("Insert access unit delimiters"));
     }
     if o.device == Device::Nvenc {
         ui.checkbox(
             &mut o.advanced.non_reference_p,
-            "Allow non-reference P-frames",
+            t("Allow non-reference P-frames"),
         );
         ui.checkbox(
             &mut o.advanced.strict_gop,
-            "Minimize bitrate variation between keyframe groups",
+            t("Minimize bitrate variation between keyframe groups"),
         );
         ui.separator();
         section(ui, "NVENC analysis");
@@ -247,16 +247,16 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
         if o.has_lookahead() {
             ui.checkbox(
                 &mut o.advanced.fixed_gop,
-                "Disable adaptive I-frames at scene cuts",
+                t("Disable adaptive I-frames at scene cuts"),
             );
             if o.allows_b() && o.bframes != Some(0) {
                 let mut adapt = !o.advanced.disable_adaptive_b;
-                if ui.checkbox(&mut adapt, "Adaptive B-frames").changed() {
+                if ui.checkbox(&mut adapt, t("Adaptive B-frames")).changed() {
                     o.advanced.disable_adaptive_b = !adapt;
                 }
             }
         }
-        ui.checkbox(&mut o.spatial_aq, "Spatial adaptive quantization");
+        ui.checkbox(&mut o.spatial_aq, t("Spatial adaptive quantization"));
         if o.spatial_aq {
             let mut strength = o.advanced.aq_strength.unwrap_or(8);
             labeled(ui, "AQ strength", |ui| {
@@ -267,7 +267,7 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
         }
         ui.checkbox(
             &mut o.advanced.temporal_aq,
-            "Temporal adaptive quantization",
+            t("Temporal adaptive quantization"),
         );
     }
     o.sync_encoder();
@@ -276,7 +276,7 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
     if o.codec == Codec::Auto {
         let mut bypass = !o.advanced.force_encode;
         if ui
-            .checkbox(&mut bypass, "Bypass re-encoding when compatible")
+            .checkbox(&mut bypass, t("Bypass re-encoding when compatible"))
             .changed()
         {
             o.advanced.force_encode = !bypass;
@@ -286,7 +286,7 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
             "Automatic only reuses an unchanged H.264 MP4 with default settings.",
         );
     }
-    if ui.button("Reset advanced settings").clicked() {
+    if ui.button(t("Reset advanced settings")).clicked() {
         o.advanced = Default::default();
         o.bframes = None;
         o.gop = None;
@@ -299,7 +299,7 @@ pub(super) fn encoder(ui: &mut Ui, o: &mut Encode) {
 
 pub(super) fn package(ui: &mut Ui, o: &mut Encode) {
     let mut fast = !o.standard_mp4;
-    if ui.checkbox(&mut fast,"Network optimization").on_hover_text("Place the index at the start of newly packaged MP4 files for faster loading. Existing MP4s reused unchanged keep their original layout.").changed(){o.standard_mp4=!fast;}
+    if ui.checkbox(&mut fast,t("Network optimization")).on_hover_text(tip("Place the index at the start of newly packaged MP4 files for faster loading. Existing MP4s reused unchanged keep their original layout.")).changed(){o.standard_mp4=!fast;}
 }
 
 pub(super) fn color(ui: &mut Ui, o: &mut Encode, source: &Source) {
@@ -382,10 +382,10 @@ pub(super) fn color(ui: &mut Ui, o: &mut Encode, source: &Source) {
     if matches!(c.gamma, Gamma::Hlg | Gamma::Pq) && (!v.hdr() || c.space != Space::Source) {
         ui.colored_label(
             pal().danger,
-            "An HDR tag on SDR pixels can cause incorrect brightness.",
+            t("An HDR tag on SDR pixels can cause incorrect brightness."),
         );
     }
-    if ui.button("Reset color management").clicked() {
+    if ui.button(t("Reset color management")).clicked() {
         *c = Color::default();
     }
     ui.separator();
@@ -394,7 +394,7 @@ pub(super) fn color(ui: &mut Ui, o: &mut Encode, source: &Source) {
     ui.add(egui::Slider::new(&mut p.brightness, -100..=100).text("Brightness"));
     ui.add(egui::Slider::new(&mut p.contrast, -100..=100).text("Contrast"));
     ui.add(egui::Slider::new(&mut p.saturation, -100..=100).text("Saturation"));
-    if ui.button("Reset adjustments").clicked() {
+    if ui.button(t("Reset adjustments")).clicked() {
         p.brightness = 0;
         p.contrast = 0;
         p.saturation = 0;
@@ -427,7 +427,7 @@ pub(super) fn audio(ui: &mut Ui, setup: &mut Setup, layer: bool) {
                     selected.map_or_else(|| "Default track".into(), |track| track.audio_label()),
                 )
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut o.audio_index, None, "Default track");
+                    ui.selectable_value(&mut o.audio_index, None, t("Default track"));
                     for track in &setup.source.audio {
                         ui.selectable_value(
                             &mut o.audio_index,

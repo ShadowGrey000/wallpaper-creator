@@ -49,7 +49,12 @@ pub(crate) fn package_path(root: &Path, name: &str) -> Result<PathBuf> {
 }
 
 pub(crate) fn bounded(root: &Path, name: &str, limit: u64) -> Result<Vec<u8>> {
-    let path = package_path(root, name)?;
+    let mut path = package_path(root, name)?;
+    if !path.is_file()
+        && let Some(shared) = shared_font(root, name)
+    {
+        path = shared;
+    }
     let file = fs::File::open(&path).with_context(|| format!("Opening {}", path.display()))?;
     let metadata = file.metadata()?;
     ensure!(

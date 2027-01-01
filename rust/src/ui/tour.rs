@@ -210,3 +210,51 @@ fn project_screens_open() -> Result<()> {
     tour.shot("36-batch");
     Ok(())
 }
+
+#[test]
+fn new_screens_open_in_both_languages() -> Result<()> {
+    let temp = scratch()?;
+    let mut tour = Tour::open(temp.path(), vec2(1280., 850.))?;
+    let ctx = tour.harness.ctx.clone();
+    tour.app().ffmpeg_missing = true;
+    tour.shot("40-ffmpeg");
+    tour.app().ffmpeg_missing = false;
+
+    let picture = temp.path().join("Hills.png");
+    image::RgbImage::from_fn(640, 360, |x, y| image::Rgb([(x / 3) as u8, (y / 2) as u8, 90]))
+        .save(&picture)?;
+    tour.app().open_source(picture, &ctx);
+    tour.shot("41-picture");
+    tour.click("Continue");
+    tour.wait();
+    assert!(tour.app().setup.is_some(), "{}", tour.app().status);
+    tour.click("Build wallpaper");
+    tour.wait();
+    tour.click("Videos, lyrics and depth");
+    assert!(tour.app().extras.is_some(), "{}", tour.app().status);
+    tour.shot("42-extras");
+    tour.click("In turn");
+    tour.click("Back");
+    assert!(tour.app().extras.is_some(), "Back must ask before losing edits");
+    tour.click("Save videos");
+    tour.wait();
+    tour.click("Back");
+    assert!(tour.app().extras.is_none());
+    tour.app().weather.open = true;
+    tour.shot("43-weather");
+    tour.app().weather.open = false;
+
+    language::use_arabic(true);
+    tour.shot("50-arabic-project");
+    tour.app().weather.open = true;
+    tour.shot("51-arabic-weather");
+    tour.app().weather.open = false;
+    let project = tour.app().project.clone().unwrap();
+    tour.app().open_extras(&project);
+    tour.shot("52-arabic-extras");
+    tour.app().extras = None;
+    tour.app().open_settings(Some(project), true, "", None);
+    tour.shot("53-arabic-settings");
+    language::use_arabic(false);
+    Ok(())
+}

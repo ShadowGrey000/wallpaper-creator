@@ -1,3 +1,4 @@
+use super::language::t;
 use super::{Settings, paint_value};
 use crate::{
     media::{Encode, Source},
@@ -702,13 +703,13 @@ impl Tool {
                     ui.selectable_value(
                         &mut self.selected,
                         String::new(),
-                        "Choose a saved palette",
+                        t("Choose a saved palette"),
                     );
                     for name in list.keys() {
                         ui.selectable_value(&mut self.selected, name.clone(), name);
                     }
                 });
-            if (prior != self.selected || ui.button("Load").clicked())
+            if (prior != self.selected || ui.button(t("Load")).clicked())
                 && let Some(palette) = list.get(&self.selected)
             {
                 self.draft = palette.clone();
@@ -716,7 +717,7 @@ impl Tool {
             }
             ui.add(
                 super::theme::field(&mut self.name)
-                    .hint_text("Palette name")
+                    .hint_text(t("Palette name"))
                     .desired_width(140.0)
                     .char_limit(80),
             );
@@ -726,17 +727,17 @@ impl Tool {
             let save = ui
                 .add_enabled(
                     unused || (selected && name == self.selected),
-                    egui::Button::new("Save palette"),
+                    egui::Button::new(t("Save palette")),
                 )
                 .clicked();
             let rename = ui
-                .add_enabled(selected && unused, egui::Button::new("Rename"))
+                .add_enabled(selected && unused, egui::Button::new(t("Rename")))
                 .clicked();
             let duplicate = ui
-                .add_enabled(selected && unused, egui::Button::new("Duplicate"))
+                .add_enabled(selected && unused, egui::Button::new(t("Duplicate")))
                 .clicked();
             let delete = ui
-                .add_enabled(selected, egui::Button::new("Delete"))
+                .add_enabled(selected, egui::Button::new(t("Delete")))
                 .clicked();
             if save || rename || duplicate || delete {
                 let action = if save {
@@ -770,8 +771,8 @@ impl Tool {
     fn show(&mut self, ui: &mut Ui, path: &Path, values: &mut Values, specs: &Values) {
         self.poll();
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut self.whole, true, "Whole trim");
-            ui.selectable_value(&mut self.whole, false, "Current frame");
+            ui.selectable_value(&mut self.whole, true, t("Whole trim"));
+            ui.selectable_value(&mut self.whole, false, t("Current frame"));
             if !self.whole {
                 ui.add(
                     egui::DragValue::new(&mut self.time)
@@ -784,12 +785,12 @@ impl Tool {
             if let Some(job) = &self.job {
                 ui.spinner();
                 if job.cancel.load(Ordering::Relaxed) {
-                    ui.weak("Cancelling sampling…");
-                } else if ui.button("Cancel sampling").clicked() {
+                    ui.weak(t("Cancelling sampling…"));
+                } else if ui.button(t("Cancel sampling")).clicked() {
                     job.cancel.store(true, Ordering::Relaxed);
                 }
             } else if ui
-                .add_enabled(self.input.is_some(), egui::Button::new("Sample video"))
+                .add_enabled(self.input.is_some(), egui::Button::new(t("Sample video")))
                 .clicked()
             {
                 self.start(ui.ctx());
@@ -809,7 +810,7 @@ impl Tool {
             }
         });
         if self.input.is_none() {
-            ui.weak("Open a video or a wallpaper with its source MP4 to sample colors.");
+            ui.weak(t("Open a video or a wallpaper with its source MP4 to sample colors."));
         }
         ui.horizontal_wrapped(|ui| {
             for (i, label) in SWATCHES.iter().enumerate() {
@@ -856,7 +857,7 @@ impl Tool {
             ui.push_id(role.color, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut target.enabled, role.label);
-                    ui.checkbox(&mut target.locked, "Lock");
+                    ui.checkbox(&mut target.locked, t("Lock"));
                     ui.add_enabled_ui(target.enabled && !target.locked, |ui| {
                         let selected = if target.foreground.is_some() {
                             "Readable text"
@@ -930,12 +931,12 @@ impl Tool {
                             ui.label(label);
                         }
                         ui.add_enabled_ui(changing, |ui| {
-                            if ui.button("Choose readable text").clicked() {
+                            if ui.button(t("Choose readable text")).clicked() {
                                 let (fg, _) = recommend(&self.draft.swatches, &bg, opacity, false);
                                 target.foreground = Some(fg);
                                 target.panel = None;
                             }
-                            if panel_supported && ui.button("Use panel if needed").clicked() {
+                            if panel_supported && ui.button(t("Use panel if needed")).clicked() {
                                 let (fg, panel) =
                                     recommend(&self.draft.swatches, &bg, opacity, true);
                                 target.foreground = Some(fg);
@@ -959,7 +960,7 @@ impl Tool {
                     changes
                         .iter()
                         .any(|(key, value)| values.get(key) != Some(value)),
-                    egui::Button::new("Apply palette"),
+                    egui::Button::new(t("Apply palette")),
                 )
                 .clicked()
             {
@@ -967,7 +968,7 @@ impl Tool {
                 self.status = Some(Ok("Palette applied to wallpaper settings.".into()));
             }
             if ui
-                .add_enabled(!self.undo.is_empty(), egui::Button::new("Undo palette"))
+                .add_enabled(!self.undo.is_empty(), egui::Button::new(t("Undo palette")))
                 .clicked()
                 && let Some(command) = self.undo.pop()
             {
@@ -1056,7 +1057,7 @@ fn sample_preview(
             Color32::LIGHT_BLUE,
         );
     }
-    ui.weak("Contrast uses the sampled video and estimated text bounds.");
+    ui.weak(t("Contrast uses the sampled video and estimated text bounds."));
 }
 
 pub(super) fn show(ui: &mut Ui, settings: &mut Settings, path: &Path) {
@@ -1064,7 +1065,7 @@ pub(super) fn show(ui: &mut Ui, settings: &mut Settings, path: &Path) {
         .iter()
         .any(|role| settings.specs.contains_key(role.color))
     {
-        egui::CollapsingHeader::new("Automatic palettes").show(ui, |ui| {
+        egui::CollapsingHeader::new(t("Automatic palettes")).show(ui, |ui| {
             settings
                 .palette
                 .show(ui, path, &mut settings.values, &settings.specs);

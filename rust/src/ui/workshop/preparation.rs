@@ -51,18 +51,18 @@ impl ZipReview {
     }
 
     pub(in crate::ui) fn show(&mut self, ui: &mut Ui) -> bool {
-        if ui.button("Back to preset").clicked() {
+        if ui.button(t("Back to preset")).clicked() {
             if self.saved == self.package.credits.entries {
                 return true;
             }
             self.discard = true;
         }
         if self.discard {
-            ui.label("Discard unsaved credit edits?");
-            if ui.button("Discard").clicked() {
+            ui.label(t("Discard unsaved credit edits?"));
+            if ui.button(t("Discard")).clicked() {
                 return true;
             }
-            if ui.button("Keep editing").clicked() {
+            if ui.button(t("Keep editing")).clicked() {
                 self.discard = false;
             }
         }
@@ -101,7 +101,7 @@ impl ZipReview {
                         }
                     }
                     if ui
-                        .checkbox(&mut selection.include_imported, "Include imported")
+                        .checkbox(&mut selection.include_imported, t("Include imported"))
                         .changed()
                     {
                         changed = true;
@@ -109,7 +109,7 @@ impl ZipReview {
                 });
                 if !preview.available_collections.is_empty() {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("Collections:");
+                        ui.label(t("Collections:"));
                         for col in &preview.available_collections {
                             let mut checked = selection.collections.contains(col);
                             if ui.checkbox(&mut checked, col).changed() {
@@ -153,7 +153,7 @@ impl ZipReview {
                 self.message.clear();
                 self.package.scan();
             }
-            if ui.button("Save credits beside Creator").clicked() {
+            if ui.button(t("Save credits beside Creator")).clicked() {
                 self.message = if self.save_credits().is_ok() {
                     "Attributions saved locally."
                 } else {
@@ -168,7 +168,7 @@ impl ZipReview {
                 ui,
                 "Rebuild removes flagged fields, personal quote rows and private lines in plain text, and renames flagged assets. Scripts and required notices need source edits if flagged.",
             );
-            if ui.button("Exclude findings and recheck").clicked() {
+            if ui.button(t("Exclude findings and recheck")).clicked() {
                 self.message = if self.package.rebuild().is_ok() {
                     "Reviewed copy ready. Original preset unchanged."
                 } else {
@@ -178,7 +178,7 @@ impl ZipReview {
             if ui
                 .add_enabled(
                     self.package.ready(),
-                    egui::Button::new("Save reviewed ZIP…"),
+                    egui::Button::new(t("Save reviewed ZIP…")),
                 )
                 .clicked()
                 && let Some(target) = FileDialog::new()
@@ -201,7 +201,7 @@ impl ZipReview {
 
 fn findings(ui: &mut Ui, report: &Report) {
     if report.0.is_empty() {
-        ui.colored_label(pal().accent, "No matches in scanned text, metadata or filenames.");
+        ui.colored_label(pal().accent, t("No matches in scanned text, metadata or filenames."));
     }
     for ((area, kind), n) in &report.0 {
         ui.colored_label(pal().warning, format!("{area} · {kind} · {n} redacted"));
@@ -291,10 +291,10 @@ fn credit_editor(ui: &mut Ui, credits: &mut Credits, selected: &mut usize) -> bo
                     )
                     .changed();
             }
-            ui.label("Required notice");
+            ui.label(t("Required notice"));
             if privacy::sensitive(&entry.notice) {
-                ui.label("[redacted]");
-                if ui.button("Clear private notice draft").clicked() {
+                ui.label(t("[redacted]"));
+                if ui.button(t("Clear private notice draft")).clicked() {
                     entry.notice.clear();
                     changed = true;
                 }
@@ -400,12 +400,12 @@ impl Manager {
                 for name in &rendered.unknown {
                     ui.colored_label(pal().warning, format!("Unknown token · {name}"));
                 }
-                ui.label("Rendered preview");
+                ui.label(t("Rendered preview"));
                 ui.label(masked(&rendered.text));
                 if rendered.redacted {
                     ui.colored_label(
                         pal().warning,
-                        "Review private text or asset names before using this description.",
+                        t("Review private text or asset names before using this description."),
                     );
                 }
                 if ui
@@ -413,7 +413,7 @@ impl Manager {
                         rendered.unknown.is_empty()
                             && !rendered.text.trim().is_empty()
                             && !rendered.redacted,
-                        egui::Button::new("Use description"),
+                        egui::Button::new(t("Use description")),
                     )
                     .clicked()
                 {
@@ -423,9 +423,9 @@ impl Manager {
             ui.collapsing("Automatic changelog", |ui| {
                 muted(ui, "Compare saved controls and named layers. Save preparation to remember the release.");
                 ui.horizontal_wrapped(|ui| {
-                    let path = if ui.button("Select release project.json…").clicked() {
+                    let path = if ui.button(t("Select release project.json…")).clicked() {
                         FileDialog::new().add_filter("Released project", &["json"]).pick_file()
-                    } else if ui.button("Mark current as release").clicked() {
+                    } else if ui.button(t("Mark current as release")).clicked() {
                         Some(self.draft.path().to_owned())
                     } else {
                         None
@@ -446,7 +446,7 @@ impl Manager {
                         muted(ui, "No user-facing changes since the selected release.");
                     } else {
                         ui.label(&changes);
-                        if ui.button("Use change notes").clicked() {
+                        if ui.button(t("Use change notes")).clicked() {
                             tools.propose(true, &mut self.draft.details.notes, changes);
                         }
                     }
@@ -462,10 +462,10 @@ impl Manager {
                     },
                 );
                 ui.label(masked(proposal));
-                if ui.button("Replace edited text").clicked() {
+                if ui.button(t("Replace edited text")).clicked() {
                     tools.accept(&mut self.draft);
                 }
-                if ui.button("Keep my edits").clicked() {
+                if ui.button(t("Keep my edits")).clicked() {
                     tools.confirm = None;
                 }
             }
@@ -473,7 +473,7 @@ impl Manager {
                 if credit_editor(ui, &mut tools.prep.credits, &mut tools.selected) {
                     tools.report = None;
                 }
-                if ui.button("Save credits file…").clicked()
+                if ui.button(t("Save credits file…")).clicked()
                     && let Some(path) = FileDialog::new()
                         .add_filter("Text", &["txt"])
                         .set_file_name(GENERATED)
@@ -490,7 +490,7 @@ impl Manager {
             if ui
                 .add_enabled(
                     tools.prep.dirty(),
-                    egui::Button::new("Save preparation locally"),
+                    egui::Button::new(t("Save preparation locally")),
                 )
                 .clicked()
             {
@@ -506,7 +506,7 @@ impl Manager {
                 "Save locally above writes listing details and change notes. Preparation stays outside the project.",
             );
             ui.separator();
-            if ui.button("Review project privacy").clicked() {
+            if ui.button(t("Review project privacy")).clicked() {
                 tools.report =
                     privacy::project_report(&self.draft, &tools.prep.credits.render()).ok();
                 tools.message = if tools.report.is_none() {
@@ -524,7 +524,7 @@ impl Manager {
                     .any(|s| privacy::sensitive(s));
                 if has_private_lines
                     && ui
-                        .button("Remove flagged description and note lines from draft and recheck")
+                        .button(t("Remove flagged description and note lines from draft and recheck"))
                         .clicked()
                 {
                     for field in [&mut draft.description, &mut draft.notes] {

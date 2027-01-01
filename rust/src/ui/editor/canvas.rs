@@ -77,18 +77,18 @@ impl CanvasOptions {
                 ui.add(egui::DragValue::new(width).range(160..=16384).prefix("W "));
                 ui.add(egui::DragValue::new(height).range(160..=16384).prefix("H "));
             }
-            ui.checkbox(&mut self.grid, "Grid");
-            ui.checkbox(&mut self.center, "Centers");
-            ui.checkbox(&mut self.edges, "Edges");
-            ui.checkbox(&mut self.adjacent, "Widgets");
+            ui.checkbox(&mut self.grid, t("Grid"));
+            ui.checkbox(&mut self.center, t("Centers"));
+            ui.checkbox(&mut self.edges, t("Edges"));
+            ui.checkbox(&mut self.adjacent, t("Widgets"));
             if self.grid || self.center || self.edges || self.adjacent {
                 muted(ui, "Hold Alt to bypass snap");
             }
-            ui.checkbox(&mut self.desktop, "Desktop simulation");
+            ui.checkbox(&mut self.desktop, t("Desktop simulation"));
         });
         if self.desktop {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Taskbar");
+                ui.label(t("Taskbar"));
                 for (edge, label) in [
                     (Edge::Bottom, "Bottom"),
                     (Edge::Left, "Left"),

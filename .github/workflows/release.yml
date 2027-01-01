@@ -16,6 +16,13 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - name: Check the version and write the notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -qx "version = \"$version\"" rust/Cargo.toml || { echo "The tag does not match rust/Cargo.toml."; exit 1; }
+          awk -v want="## $version" '{ sub(/\r$/, "") } /^## / { on = ($0 == want); next } on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no entry for $version."; exit 1; }
+          { echo "## What's new"; cat notes.md; echo; cat docs/RELEASE.md; } > release-notes.md
       - name: Build
         working-directory: rust
         run: cargo build --release --locked
@@ -32,4 +39,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # The files go in with the release: once it is published, it is immutable and takes no more.
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --verify-tag --title "Wallpaper Creator $GITHUB_REF_NAME" --notes-file docs/RELEASE.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --verify-tag --title "Wallpaper Creator $GITHUB_REF_NAME" --notes-file release-notes.md

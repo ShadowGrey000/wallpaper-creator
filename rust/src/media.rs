@@ -10,6 +10,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
+        Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
@@ -40,7 +41,9 @@ pub mod color;
 pub mod delivery;
 pub mod looping;
 pub mod performance;
+
 pub mod stabilization;
+pub mod stills;
 pub mod compression;
 use delivery::{Advanced, AudioRate, Channels};
 pub mod framing;
@@ -347,7 +350,88 @@ pub(crate) fn ffmpeg_tool(key: &str, name: &str) -> Command {
             return command(adjacent);
         }
     }
-    command(filename)
+    command(installed(&filename).unwrap_or_else(|| filename.into()))
+}
+
+/// Finds a program on PATH or where winget puts FFmpeg. A running app keeps its
+/// old PATH after an install, so the second place matters right after one.
+fn installed(filename: &str) -> Option<PathBuf> {
+    static FOUND: Mutex<BTreeMap<String, PathBuf>> = Mutex::new(BTreeMap::new());
+    let mut found = FOUND.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(path) = found.get(filename).filter(|path| path.is_file()) {
+        return Some(path.clone());
+    }
+    let on_path = std::env::var_os("PATH").and_then(|paths| {
+        std::env::split_paths(&paths)
+            .map(|folder| folder.join(filename))
+            .find(|path| path.is_file())
+    });
+    let path = on_path.or_else(|| {
+        let winget = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Microsoft/WinGet");
+        let link = winget.join("Links").join(filename);
+        if link.is_file() {
+            return Some(link);
+        }
+        let folders = |folder: PathBuf| {
+            fs::read_dir(folder)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|entry| entry.path())
+        };
+        folders(winget.join("Packages"))
+            .filter(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("Gyan.FFmpeg"))
+            })
+            .flat_map(folders)
+            .map(|build| build.join("bin").join(filename))
+            .find(|path| path.is_file())
+    })?;
+    found.insert(filename.to_owned(), path.clone());
+    Some(path)
+}
+
+pub fn ffmpeg_ready() -> bool {
+    ["WALLPAPER_CREATOR_FFMPEG", "WALLPAPER_CREATOR_FFPROBE"]
+        .iter()
+        .zip(["ffmpeg", "ffprobe"])
+        .all(|(key, name)| {
+            let mut check = ffmpeg_tool(key, name);
+            check.arg("-version");
+            run(check, &AtomicBool::new(false), Some(Duration::from_secs(10)), |_| {}).is_ok()
+        })
+}
+
+/// Installs FFmpeg with the package manager that ships with Windows 11.
+pub fn install_ffmpeg(cancel: &AtomicBool) -> Result<()> {
+    let mut winget = command("winget.exe");
+    winget.args([
+        "install",
+        "--id",
+        "Gyan.FFmpeg",
+        "--exact",
+        "--source",
+        "winget",
+        "--accept-source-agreements",
+        "--accept-package-agreements",
+        "--disable-interactivity",
+    ]);
+    let missing = matches!(
+        command("winget.exe").arg("--version").stdout(Stdio::null()).status(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound
+    );
+    ensure!(
+        !missing,
+        "This PC has no winget. Download FFmpeg from ffmpeg.org and put ffmpeg.exe and ffprobe.exe next to Wallpaper Creator."
+    );
+    let result = run(winget, cancel, None, |_| {});
+    // winget reports an error when the newest version is already installed.
+    if ffmpeg_ready() {
+        return Ok(());
+    }
+    result.context("FFmpeg could not be installed")?;
+    bail!("FFmpeg was installed but can’t be found yet. Restart Wallpaper Creator.")
 }
 
 /// FFmpeg 9.1's default AAC coder (`nmr`), and `twoloop` with it, can search forever on mono
@@ -372,7 +456,12 @@ pub fn run(
         .stderr(Stdio::piped())
         .spawn()
         .with_context(|| {
-            format!("Couldn’t start {program}. Check that it is installed and on PATH.")
+            let name = Path::new(&program).file_stem().unwrap_or_default();
+            if name == "ffmpeg" || name == "ffprobe" {
+                "FFmpeg was not found. Choose Install FFmpeg on the Create screen, or run: winget install ffmpeg".into()
+            } else {
+                format!("Couldn’t start {program}. Check that it is installed and on PATH.")
+            }
         })?;
     let output = child.stdout.take().unwrap();
     let errors = child.stderr.take().unwrap();
@@ -1224,7 +1313,19 @@ fn transfer(
     Ok(())
 }
 
-fn texture(
+/// Encodes the picture of a clip, without separate sound.
+pub(crate) fn encode_plain(
+    input: &Path,
+    output: &Path,
+    source: &Source,
+    options: &Encode,
+    cancel: &AtomicBool,
+    report: &mut impl FnMut(&str, f32),
+) -> Result<()> {
+    encode_with_layers(input, output, source, options, None, cancel, report)
+}
+
+pub(crate) fn texture(
     video: &Path,
     file: &Path,
     width: u32,

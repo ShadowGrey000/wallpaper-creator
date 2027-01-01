@@ -34,7 +34,7 @@ pub(in crate::ui) fn framing(
     path: &Path,
     controls: &mut FramingControls,
 ) {
-    egui::CollapsingHeader::new("Crop and framing").show(ui, |ui| {
+    egui::CollapsingHeader::new(t("Crop and framing")).show(ui, |ui| {
         let bounds = source.video.display_size();
         let full = Crop::full(bounds);
         let source_length = options.source_clip_length(source).unwrap_or_default();
@@ -48,8 +48,8 @@ pub(in crate::ui) fn framing(
         ui.add(egui::Slider::new(&mut controls.time, 0.0..=limit).text("Source frame (s)"));
         let before_ratio = controls.crop_ratio;
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut controls.subject, false, "Crop");
-            ui.selectable_value(&mut controls.subject, true, "Subject");
+            ui.selectable_value(&mut controls.subject, false, t("Crop"));
+            ui.selectable_value(&mut controls.subject, true, t("Subject"));
             let (selected, automatic) = if controls.subject {
                 (&mut controls.target_ratio, "Output ratio")
             } else {
@@ -110,7 +110,7 @@ pub(in crate::ui) fn framing(
                 set_crop(options, crop, full);
             }
         }
-        if ui.small_button(if controls.subject { "Clear subject" } else { "Reset crop" }).clicked() {
+        if ui.small_button(t(if controls.subject { "Clear subject" } else { "Reset crop" })).clicked() {
             if controls.subject {
                 options.framing_subject = None;
             } else {
@@ -281,12 +281,12 @@ fn bar_tools(
     if controls.study.as_ref().is_some_and(|s| s.result.is_none()) {
         ui.horizontal(|ui| {
             ui.spinner();
-            if ui.button("Cancel bar scan").clicked() {
+            if ui.button(t("Cancel bar scan")).clicked() {
                 controls.study = None;
             }
         });
     } else if ui
-        .add_enabled(trim.1 > trim.0, egui::Button::new("Detect black bars"))
+        .add_enabled(trim.1 > trim.0, egui::Button::new(t("Detect black bars")))
         .clicked()
     {
         let (tx, updates) = std::sync::mpsc::channel();
@@ -320,7 +320,7 @@ fn bar_tools(
                     "Suggested edges  L {}  T {}  R {}  B {}",
                     crop.left, crop.top, crop.right, crop.bottom
                 ));
-                if ui.button("Apply suggested crop").clicked() {
+                if ui.button(t("Apply suggested crop")).clicked() {
                     set_crop(options, *crop, full);
                     controls.subject = false;
                 }

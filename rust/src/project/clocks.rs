@@ -7,7 +7,7 @@ pub const PRIVATE_QUOTE_EXCLUSIONS: &str = "resonant_quote_exclusions";
 pub const PRIVATE_QUOTE_COLLECTIONS: &str = "resonant_quote_collections";
 
 pub fn shareable_key(key: &str) -> bool {
-    !crate::advanced::is_private_advanced_key(key)
+    !crate::private_files::private_key(key)
         && !matches!(
             key,
             PRIVATE_EVENTS

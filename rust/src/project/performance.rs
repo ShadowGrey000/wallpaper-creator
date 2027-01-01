@@ -364,7 +364,7 @@ pub fn memory(kit: &Kit, output_size: (u32, u32), active_full_frame_passes: usiz
     };
     let mut seen = BTreeSet::new();
     for name in kit.data["assets"].as_array().unwrap().iter().filter_map(Value::as_str) {
-        let Ok(path) = resolve_asset(&kit.root.join("assets"), name).and_then(|p| Ok(fs::canonicalize(p)?)) else { continue };
+        let Ok(path) = kit.asset(name) else { continue };
         if !seen.insert(path.clone()) {
             continue;
         }
@@ -475,12 +475,10 @@ pub fn check_shader_file(path: &Path, report: &mut Compatibility) {
 pub fn check_kit(kit: &Kit) -> Compatibility {
     let mut report = Compatibility::default();
     let root = kit.root.join("assets");
-    let canonical_root = fs::canonicalize(&root);
     for value in kit.data["assets"].as_array().unwrap() {
         let name = value.as_str().unwrap_or_default();
-        let file = resolve_asset(&root, name).and_then(|path| Ok(fs::canonicalize(path)?));
-        match (file, &canonical_root) {
-            (Ok(path), Ok(root)) if path.starts_with(root) && path.is_file() => {
+        match kit.asset(name) {
+            Ok(path) => {
                 if name.ends_with(".json") || name.ends_with(".tex-json") {
                     if let Err(error) = read_json(&path) {
                         report.errors.push(format!("{}: repair JSON. {error:#}", path.display()));
@@ -489,7 +487,7 @@ pub fn check_kit(kit: &Kit) -> Compatibility {
                     check_shader_file(&path, &mut report);
                 }
             }
-            _ => report.errors.push(format!("{} / {name}: invalid or missing asset. Restore it inside the kit.", root.display())),
+            Err(_) => report.errors.push(format!("{} / {name}: invalid or missing asset. Restore it inside the kit.", root.display())),
         }
     }
     if let Err(error) = kit.composition.ensure_writable() {
@@ -666,9 +664,8 @@ mod tests {
 
         let run_stage = |quality: Quality| -> Result<(u64, String)> {
             let stage = tempfile::tempdir()?;
-            let assets = kit.root.join("assets");
             for name in kit.data["assets"].as_array().unwrap().iter().filter_map(Value::as_str) {
-                let src = resolve_asset(&assets, name)?;
+                let src = kit.asset(name)?;
                 let dst = resolve_asset(stage.path(), name)?;
                 if let Some(parent) = dst.parent() {
                     fs::create_dir_all(parent)?;

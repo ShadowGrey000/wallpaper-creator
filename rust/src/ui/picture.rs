@@ -10,7 +10,7 @@ pub(super) fn encoding(
 ) {
     ui.horizontal_wrapped(|ui| {
         if ui
-            .selectable_label(options.codec != Codec::Copy, "Encode & adjust")
+            .selectable_label(options.codec != Codec::Copy, t("Encode & adjust"))
             .clicked()
             && options.codec == Codec::Copy
         {
@@ -23,7 +23,7 @@ pub(super) fn encoding(
                 egui::SelectableLabel::new(options.codec == Codec::Copy, "Native video"),
             )
             .on_disabled_hover_text(
-                "Requires H.264, HEVC or AV1 with even dimensions, square pixels, no rotation and no loop, speed change or crop.",
+                tip("Requires H.264, HEVC or AV1 with even dimensions, square pixels, no rotation and no loop, speed change or crop."),
             )
             .clicked()
             && options.codec != Codec::Copy
@@ -44,9 +44,9 @@ pub(super) fn encoding(
         codec != Codec::Copy
     });
     if matches!(options.codec, Codec::Hevc | Codec::Av1) {
-        ui.checkbox(&mut options.ten_bit, "10-bit output")
+        ui.checkbox(&mut options.ten_bit, t("10-bit output"))
             .on_hover_text(
-                "Requires 10-bit encoder and decoder support. Does not convert SDR to HDR.",
+                tip("Requires 10-bit encoder and decoder support. Does not convert SDR to HDR."),
             );
         muted(
             ui,
@@ -85,11 +85,11 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
     section(ui, "Dimensions and timing");
     let (w, h) = options.crop.map_or_else(|| source.video.display_size(), |crop| crop.size());
     ui.horizontal_wrapped(|ui| {
-        ui.label("Scale");
+        ui.label(t("Scale"));
         if ui
             .selectable_label(
                 options.width.is_none() && options.upscale.is_none(),
-                "Native",
+                t("Native"),
             )
             .clicked()
         {
@@ -107,7 +107,7 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
                         format!("{factor}×"),
                     ),
                 )
-                .on_disabled_hover_text("This would exceed 8192 pixels on one side.")
+                .on_disabled_hover_text(tip("This would exceed 8192 pixels on one side."))
                 .clicked()
             {
                 if options.upscale.is_none() && options.width.is_none() {
@@ -120,7 +120,7 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
         }
     });
     ui.horizontal_wrapped(|ui| {
-        ui.label("Fixed size");
+        ui.label(t("Fixed size"));
         for (label, x, y) in [
             ("720p", 1280, 720),
             ("1080p", 1920, 1080),
@@ -135,7 +135,7 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
                 options.upscale = None;
             }
         }
-        if options.width.is_none() && ui.button("Custom").clicked() {
+        if options.width.is_none() && ui.button(t("Custom")).clicked() {
             let (x, y) = options.output_size(source);
             options.width = Some(x.clamp(16, 8192));
             options.height = Some(y.clamp(16, 8192));
@@ -157,7 +157,7 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
                     *v &= !1;
                 }
             }
-            if ui.button("Swap width and height").clicked() {
+            if ui.button(t("Swap width and height")).clicked() {
                 std::mem::swap(width, height);
             }
         });
@@ -167,16 +167,16 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
         select(ui, "scaler", "Scaling filter", &mut options.scaler, |_| {
             true
         });
-        ui.checkbox(&mut options.precise_scaling, "High precision scaling")
-            .on_hover_text("Use accurate rounding and full chroma interpolation during resizing.");
+        ui.checkbox(&mut options.precise_scaling, t("High precision scaling"))
+            .on_hover_text(tip("Use accurate rounding and full chroma interpolation during resizing."));
     }
     ui.horizontal_wrapped(|ui| {
-        ui.label("Frame rate");
-        ui.selectable_value(&mut options.fps, None, "Native");
+        ui.label(t("Frame rate"));
+        ui.selectable_value(&mut options.fps, None, t("Native"));
         for fps in [24.0, 30.0, 60.0, 120.0] {
             ui.selectable_value(&mut options.fps, Some(fps), format!("{fps}"));
         }
-        if options.fps.is_none() && ui.button("Custom").clicked() {
+        if options.fps.is_none() && ui.button(t("Custom")).clicked() {
             options.fps = Some(
                 options
                     .fps
@@ -229,7 +229,7 @@ pub(super) fn dimensions(ui: &mut Ui, options: &mut Encode, source: &Source) {
     if x % 2 != 0 || y % 2 != 0 {
         ui.colored_label(
             ui.visuals().error_fg_color,
-            "Width and height must be even.",
+            t("Width and height must be even."),
         );
     }
     if u64::from(x) * u64::from(y) > 3840 * 2160 {
@@ -294,7 +294,7 @@ pub(super) fn enhancements(
                 *p = preset;
             }
         }
-        if ui.button("Reset picture").clicked() {
+        if ui.button(t("Reset picture")).clicked() {
             *p = Picture {
                 brightness: color.0,
                 contrast: color.1,
@@ -322,10 +322,10 @@ pub(super) fn enhancements(
             .text("Reduce banding"),
     );
     ui.add(egui::Slider::new(&mut p.detail,-100..=100).text("Detail level"))
-        .on_hover_text("Negative values soften fine texture. Positive values add local contrast to small details.");
-    ui.checkbox(&mut p.deinterlace, "Deinterlace")
-        .on_hover_text("For interlaced footage with comb-like edges in motion.");
-    ui.checkbox(&mut comparison.enabled, "Compare details");
+        .on_hover_text(tip("Negative values soften fine texture. Positive values add local contrast to small details."));
+    ui.checkbox(&mut p.deinterlace, t("Deinterlace"))
+        .on_hover_text(tip("For interlaced footage with comb-like edges in motion."));
+    ui.checkbox(&mut comparison.enabled, t("Compare details"));
     if !comparison.enabled {
         comparison.preview = None;
         return;
@@ -412,7 +412,7 @@ pub(super) fn loops(
             })
         });
         ui.horizontal(|ui| {
-            ui.label("Overlap");
+            ui.label(t("Overlap"));
             ui.add(
                 egui::DragValue::new(overlap)
                     .range(0.001..=86_400.0)
@@ -454,13 +454,13 @@ pub(super) fn loops(
             .is_some_and(|job| job.result.is_none())
         {
             ui.spinner();
-            if ui.button("Cancel search").clicked() {
+            if ui.button(t("Cancel search")).clicked() {
                 controls.search = None;
             }
         } else if ui
             .add_enabled(
                 timing.as_ref().is_ok_and(|t| t.frames >= 8),
-                egui::Button::new("Find matching boundaries"),
+                egui::Button::new(t("Find matching boundaries")),
             )
             .clicked()
             && let Ok(timing) = timing
@@ -507,9 +507,9 @@ pub(super) fn loops(
                     ui.horizontal_wrapped(|ui| {
                         ui.label(format!("{:.3}–{:.3} s", candidate.start, candidate.end));
                         if candidate.weak {
-                            ui.colored_label(pal().warning, "Weak match");
+                            ui.colored_label(pal().warning, t("Weak match"));
                         }
-                        if ui.small_button("Use range").clicked() {
+                        if ui.small_button(t("Use range")).clicked() {
                             options.start = Some(candidate.start);
                             options.end = Some(candidate.end);
                         }
@@ -529,7 +529,7 @@ pub(super) fn loops(
                 plan.duration(),
                 plan.frames()
             ));
-            ui.checkbox(&mut controls.preview_enabled, "Repeat loop preview");
+            ui.checkbox(&mut controls.preview_enabled, t("Repeat loop preview"));
             if controls.preview_enabled {
                 match LoopPreview::new(options, source) {
                     Ok(Some(plan)) => {
@@ -570,7 +570,7 @@ pub(super) use framing::{FramingControls, framing};
 pub(super) fn stabilization(ui: &mut Ui, options: &mut Encode, unavailable: Option<&str>) {
     section(ui, "Stabilization");
     let mut enabled = options.stabilization.is_some();
-    if ui.add_enabled(unavailable.is_none() || enabled, egui::Checkbox::new(&mut enabled, "Stabilize trimmed video")).changed() {
+    if ui.add_enabled(unavailable.is_none() || enabled, egui::Checkbox::new(&mut enabled, t("Stabilize trimmed video"))).changed() {
         options.stabilization = enabled.then(Default::default);
     }
     if let Some(reason) = unavailable {
@@ -579,7 +579,7 @@ pub(super) fn stabilization(ui: &mut Ui, options: &mut Encode, unavailable: Opti
     if let Some(settings) = &mut options.stabilization {
         ui.add_enabled_ui(unavailable.is_none(), |ui| {
             ui.add(egui::Slider::new(&mut settings.smoothing, 1..=120).text("Smoothing (frames)"));
-            ui.checkbox(&mut settings.border_crop, "Crop borders automatically");
+            ui.checkbox(&mut settings.border_crop, t("Crop borders automatically"));
             muted(ui, "FFmpeg stabilization processes video at 8-bit precision.");
         });
     }
@@ -631,7 +631,7 @@ impl CompressionControls {
             if self.result.as_ref().is_some_and(|result| result.sample != sample) {
                 self.result = None;
             }
-            if ui.add_enabled(quality[0] != quality[1], egui::Button::new("Encode comparison samples")).clicked() {
+            if ui.add_enabled(quality[0] != quality[1], egui::Button::new(t("Encode comparison samples"))).clicked() {
                 self.result = None;
                 action = Some(sample);
             }

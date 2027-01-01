@@ -205,6 +205,12 @@ fn engine_location(config: &Value, id: &str, displays: &[Display]) -> Result<(St
     Ok((selector, previous))
 }
 
+/// Settings in the form that Wallpaper Engine's command line expects.
+pub(crate) fn properties_argument(settings: &project::Values) -> Result<String> {
+    let payload = serde_json::to_string(settings)?.replace(')', r"\u0029");
+    Ok(format!("RAW~({payload})~END"))
+}
+
 pub fn display(
     root: &Path,
     project: &BuiltProject,
@@ -303,13 +309,12 @@ fn display_inner(
                 .and_then(Value::as_object)
                 .context("Project settings are missing.")?;
             let settings = project::spec_values(properties);
-            let payload = serde_json::to_string(&settings)?.replace(')', r"\u0029");
             let mut apply = call();
             apply
                 .args([
                     "applyProperties",
                     "-properties",
-                    &format!("RAW~({payload})~END"),
+                    &properties_argument(&settings)?,
                 ])
                 .args(location);
             if let Some((verify, _)) = verify {

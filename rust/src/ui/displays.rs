@@ -75,8 +75,8 @@ impl Panel {
         ComboBox::from_id_salt(id)
             .selected_text(label)
             .show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.target, Target::Legacy, "Wallpaper Engine default");
-                ui.selectable_value(&mut self.target, Target::All, "All displays");
+                ui.selectable_value(&mut self.target, Target::Legacy, t("Wallpaper Engine default"));
+                ui.selectable_value(&mut self.target, Target::All, t("All displays"));
                 for display in self.displays.iter().filter(|display| display.stable()) {
                     ui.selectable_value(
                         &mut self.target,
@@ -204,14 +204,14 @@ impl Creator {
             .map(|setup| self.next_kit(setup.control).clone())
             .unwrap_or_else(|| self.project_kit.as_ref().unwrap_or(&self.kit).clone());
         let mut build = None;
-        egui::Window::new("Displays and variants")
+        egui::Window::new(t("Displays and variants"))
             .open(&mut open)
             .default_width(580.0)
             .vscroll(true)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     self.displays.picker(ui, "display-window-target");
-                    if ui.button("Refresh displays").clicked() {
+                    if ui.button(t("Refresh displays")).clicked() {
                         self.displays.checked = None;
                         self.displays.refresh();
                     }
@@ -227,10 +227,10 @@ impl Creator {
                         .or_default();
                     section(ui, &display.label());
                     ComboBox::from_id_salt("variant-aspect")
-                        .selected_text(variant.aspect.label())
+                        .selected_text(t(variant.aspect.label()))
                         .show_ui(ui, |ui| {
                             for aspect in Aspect::ALL {
-                                ui.selectable_value(&mut variant.aspect, aspect, aspect.label());
+                                ui.selectable_value(&mut variant.aspect, aspect, t(aspect.label()));
                             }
                         });
                     select(ui, "variant-fit", "Video fit", &mut variant.fit, |_| true);
@@ -247,7 +247,7 @@ impl Creator {
                                         position.as_deref().unwrap_or("Use project setting"),
                                     )
                                     .show_ui(ui, |ui| {
-                                        ui.selectable_value(position, None, "Use project setting");
+                                        ui.selectable_value(position, None, t("Use project setting"));
                                         for choice in POSITIONS {
                                             ui.selectable_value(
                                                 position,
@@ -259,7 +259,7 @@ impl Creator {
                             });
                         }
                     }
-                    ui.checkbox(&mut variant.safe, "Keep text inside the desktop work area");
+                    ui.checkbox(&mut variant.safe, t("Keep text inside the desktop work area"));
                     if variant.safe {
                         ui.horizontal_wrapped(|ui| {
                             for (label, value) in ["Left", "Top", "Right", "Bottom"]
@@ -290,7 +290,7 @@ impl Creator {
                     if ui
                         .add_enabled(
                             self.displays.error.is_none(),
-                            egui::Button::new("Save display overrides"),
+                            egui::Button::new(t("Save display overrides")),
                         )
                         .clicked()
                     {
@@ -334,7 +334,7 @@ impl Creator {
                             if self.engine.is_some() {
                                 ui.checkbox(
                                     &mut self.displays.apply_variants,
-                                    "Apply each exported variant to its display",
+                                    t("Apply each exported variant to its display"),
                                 );
                             }
                             if primary(ui, "Build display variants") {

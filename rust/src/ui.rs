@@ -1,5 +1,9 @@
+mod assist;
 mod batch;
+mod extras;
 mod home;
+mod language;
+mod live_weather;
 mod library;
 mod delivery;
 mod editor;
@@ -15,12 +19,14 @@ mod tour;
 mod workshop;
 use crate::{
     creation, engine,
+    keyframes::KeyframeTimeline,
     media::{self, Audio, Choice, Codec, Device, Encode, Hardware, Rate, Source, ThumbnailMode},
     presets::{self, Preset},
     preview::Preview,
     project::{self, BuiltProject, Kit, Values},
 };
 use anyhow::Result;
+use language::{heading, paragraph, t, tip};
 use theme::{card, danger, fold, muted, pal, primary, section, shown, title};
 use eframe::egui::{
     self, Align, Color32, ComboBox, FontData, FontDefinitions, FontFamily, Frame, Grid, Id, Layout,
@@ -67,11 +73,16 @@ pub fn launch(base: PathBuf, kit: Arc<Kit>, files: Vec<PathBuf>) -> Result<()> {
     .map_err(|error| anyhow::anyhow!("{error}"))
 }
 
-fn video_dialog(title: &str) -> FileDialog {
-    FileDialog::new().set_title(title).add_filter(
-        "Video",
-        &["mp4", "mkv", "webm", "mov", "m4v", "avi", "wmv", "mpeg", "mpg", "ts"],
-    )
+const VIDEOS: [&str; 10] =
+    ["mp4", "mkv", "webm", "mov", "m4v", "avi", "wmv", "mpeg", "mpg", "ts"];
+
+fn source_dialog(title: &str) -> FileDialog {
+    let pictures = media::stills::EXTENSIONS;
+    FileDialog::new()
+        .set_title(title)
+        .add_filter("Videos and pictures", &[VIDEOS.as_slice(), &pictures].concat())
+        .add_filter("Video", &VIDEOS)
+        .add_filter("Picture", &pictures)
 }
 
 enum Event {
@@ -91,6 +102,10 @@ enum Event {
     Compatibility(std::result::Result<project::performance::Compatibility, String>),
     Retry(Box<Setup>, String),
     Done(String),
+    ExtrasSaved(String),
+    Diagnostics(String),
+    FfmpegReady,
+    Upscaled(PathBuf, Box<Source>),
     Failed(String),
 }
 
@@ -240,19 +255,19 @@ impl QuoteBrowser {
         ui.horizontal_wrapped(|ui| {
             ui.add(
                 theme::field(&mut self.search)
-                    .hint_text("Find text or author in preview")
+                    .hint_text(t("Find text or author in preview"))
                     .desired_width(240.0),
             );
-            if !self.search.is_empty() && ui.button("Clear").clicked() {
+            if !self.search.is_empty() && ui.button(t("Clear")).clicked() {
                 self.search.clear();
             }
             ui.add(
                 theme::field(&mut self.new_collection)
-                    .hint_text("Collection tag (for +Tag)")
+                    .hint_text(t("Collection tag (for +Tag)"))
                     .desired_width(160.0),
             );
-            ui.checkbox(&mut self.excluded, "Show excluded")
-                .on_hover_text("Lists the quotes you excluded, so you can restore them.");
+            ui.checkbox(&mut self.excluded, t("Show excluded"))
+                .on_hover_text(tip("Lists the quotes you excluded, so you can restore them."));
         });
         let filter = (
             source,
@@ -330,19 +345,19 @@ impl QuoteBrowser {
         if self.available == 0 && self.excluded {
             muted(ui, "No excluded quotes match this selection.");
         } else if self.available == 0 {
-            ui.colored_label(pal().danger, "No quotes for this selection. The title will stay visible. Try All or another language.");
+            ui.colored_label(pal().danger, t("No quotes for this selection. The title will stay visible. Try All or another language."));
         } else if !self.results.is_empty() {
             let pages = self.results.len().div_ceil(QUOTE_PAGE);
             ui.horizontal_wrapped(|ui| {
                 if ui
-                    .add_enabled(self.page > 0, egui::Button::new("Previous"))
+                    .add_enabled(self.page > 0, egui::Button::new(t("Previous")))
                     .clicked()
                 {
                     self.page -= 1;
                 }
                 ui.label(format!("Page {} of {pages}", self.page + 1));
                 if ui
-                    .add_enabled(self.page + 1 < pages, egui::Button::new("Next"))
+                    .add_enabled(self.page + 1 < pages, egui::Button::new(t("Next")))
                     .clicked()
                 {
                     self.page += 1;
@@ -360,13 +375,8 @@ impl QuoteBrowser {
                 let q = &self.rows[i];
                 let id = q.id.clone();
                 ui.separator();
-                ui.label(if arabic {
-                    &q.ar
-                } else if !q.en.is_empty() {
-                    &q.en
-                } else {
-                    &q.ar
-                });
+                let quote = if arabic || q.en.is_empty() { &q.ar } else { &q.en };
+                ui.label(paragraph(ui, quote));
                 if !q.ar.is_empty() && !q.en.is_empty() {
                     muted(ui, if arabic { &q.en } else { &q.ar });
                 }
@@ -386,7 +396,7 @@ impl QuoteBrowser {
                         ),
                     );
                     let is_fav = self.prefs.favorites.contains(&id);
-                    if ui.small_button(if is_fav { "★ Fav" } else { "☆ Fav" }).clicked() {
+                    if ui.small_button(t(if is_fav { "★ Fav" } else { "☆ Fav" })).clicked() {
                         if is_fav {
                             self.prefs.favorites.remove(&id);
                         } else {
@@ -395,7 +405,7 @@ impl QuoteBrowser {
                         prefs_dirty = true;
                     }
                     let is_exc = self.prefs.exclusions.contains(&id);
-                    if ui.small_button(if is_exc { "Restore" } else { "Exclude" }).clicked() {
+                    if ui.small_button(t(if is_exc { "Restore" } else { "Exclude" })).clicked() {
                         if is_exc {
                             self.prefs.exclusions.remove(&id);
                         } else {
@@ -447,6 +457,7 @@ struct Creator {
     scanned: Instant,
     drafts: [Values; 2],
     draft_kits: [Option<(String, Arc<Kit>)>; 2],
+    draft_keyframes: [KeyframeTimeline; 2],
     project: Option<BuiltProject>,
     project_kit: Option<Arc<Kit>>,
     poster: Option<Preview>,
@@ -454,6 +465,14 @@ struct Creator {
     settings: Option<Settings>,
     workshop: Option<workshop::Manager>,
     project_tools: Option<performance::ProjectTools>,
+    extras: Option<extras::Extras>,
+    picture: Option<assist::PictureSetup>,
+    updates: assist::Updates,
+    weather: live_weather::Panel,
+    ffmpeg_missing: bool,
+    check_on_start: bool,
+    copy_text: Option<String>,
+    detail: crate::ai::Detail,
     hardware: Hardware,
     device: Device,
     control: bool,
@@ -480,6 +499,9 @@ impl Creator {
         let prefs = queue_root.join("preferences.json");
         app.prefs = theme::Preferences::load(&prefs);
         app.prefs_path = Some(prefs);
+        app.ffmpeg_missing = !media::ffmpeg_ready();
+        language::use_arabic(app.prefs.arabic);
+        app.check_on_start = app.prefs.check_updates;
         if app.batch.open {
             app.open_batch();
         }
@@ -534,6 +556,7 @@ impl Creator {
             scanned: Instant::now(),
             drafts: [Values::new(), Values::new()],
             draft_kits: [None, None],
+            draft_keyframes: Default::default(),
             project: None,
             project_kit: None,
             poster: None,
@@ -541,6 +564,14 @@ impl Creator {
             settings: None,
             workshop: None,
             project_tools: None,
+            extras: None,
+            picture: None,
+            updates: Default::default(),
+            weather: Default::default(),
+            ffmpeg_missing: false,
+            check_on_start: false,
+            copy_text: None,
+            detail: Default::default(),
             hardware: Hardware::new(),
             device: Device::Cpu,
             control: true,
@@ -566,6 +597,7 @@ impl Creator {
     fn fail(&mut self, error: anyhow::Error) {
         self.status = format!("{error:#}");
         self.error = true;
+        crate::support::log("ERROR", &self.status);
     }
 
     fn refresh_presets(&mut self) {
@@ -618,8 +650,8 @@ impl Creator {
     }
 
     fn choose_video(&mut self, ctx: &egui::Context) {
-        if let Some(file) = video_dialog("Choose a wallpaper video").pick_file() {
-            self.probe(file, ctx);
+        if let Some(file) = source_dialog("Choose a wallpaper video or picture").pick_file() {
+            self.open_source(file, ctx);
         }
     }
 
@@ -630,6 +662,8 @@ impl Creator {
             let ask = settings.dirty() && !settings.discard;
             settings.discard |= ask;
             ask
+        } else if let Some(extras) = &mut self.extras {
+            extras.ask_before_closing()
         } else {
             self.workshop.as_mut().is_some_and(workshop::Manager::ask_before_closing)
         }
@@ -638,16 +672,7 @@ impl Creator {
     fn probe(&mut self, file: PathBuf, ctx: &egui::Context) {
         self.spawn(
             "Reading source video and checking encoders",
-            move |cancel, _, _| {
-                let source = media::probe(&file, cancel)?;
-                let hardware = media::detect(cancel).unwrap_or_default();
-                let stabilization = media::stabilization::missing_filters(cancel)
-                    .and_then(|missing| {
-                        anyhow::ensure!(missing.is_empty(), "Missing FFmpeg filters: {}.", missing.join(", "));
-                        Ok(())
-                    }).map_err(|error| error.to_string());
-                Ok(Event::Ready(file, source, hardware, stabilization))
-            },
+            move |cancel, _, _| assist::read_source(file, cancel),
             ctx,
         );
     }
@@ -774,6 +799,33 @@ impl Creator {
                     self.job = None;
                     self.say(message);
                 }
+                Event::ExtrasSaved(message) => {
+                    self.job = None;
+                    self.say(message);
+                    self.reload_extras();
+                }
+                Event::Diagnostics(text) => {
+                    self.job = None;
+                    self.copy_text = Some(text);
+                    self.say("Diagnostics copied. Read them before you share them.");
+                }
+                Event::Upscaled(path, source) => {
+                    self.job = None;
+                    if let Some(setup) = &mut self.setup {
+                        setup.path = path;
+                        setup.source = *source;
+                        setup.preview = None;
+                        setup.comparison = Default::default();
+                        setup.framing = Default::default();
+                        setup.looping = Default::default();
+                        self.say("Using the upscaled video. Your own file is unchanged.");
+                    }
+                }
+                Event::FfmpegReady => {
+                    self.job = None;
+                    self.ffmpeg_missing = false;
+                    self.say("FFmpeg is ready.");
+                }
                 Event::Compression(result) => {
                     let canceled = self.job.as_ref().is_some_and(|job| job.cancel.load(Ordering::Relaxed));
                     self.job = None;
@@ -856,6 +908,7 @@ impl Creator {
         if values.get("resonant_title_text").and_then(Value::as_str) == Some("") {
             values.remove("resonant_title_text");
         }
+        let keyframes = self.draft_keyframes[usize::from(input.control)].clone();
         let engine = self.engine.clone();
         let assignment = self.displays.assignment();
         if self.creations.active.is_none() {
@@ -880,6 +933,9 @@ impl Creator {
                 },
             ) {
                 Ok(built) => {
+                    if !keyframes.is_empty() {
+                        project::save_keyframes(&built.path, &keyframes)?;
+                    }
                     if input.apply
                         && let Some(engine) = engine
                     {
@@ -991,12 +1047,15 @@ impl Creator {
             } else {
                 ([2560.0, 1440.0], 10.0, None)
             };
-            let editor = editor::VisualEditor::new(
+            let mut editor = editor::VisualEditor::new(
                 project.as_ref().map(|p| p.path.as_path()),
                 &kit,
                 out_size,
                 duration,
             );
+            if project.is_none() {
+                editor.load_keyframes(self.draft_keyframes[usize::from(control)].clone());
+            }
             let palette = palette::Tool::new(video_path.clone().map(|path| palette::Input {
                 path,
                 options: setup.map_or_else(Encode::default, Setup::prepared),
@@ -1070,19 +1129,19 @@ impl Creator {
             apply = ui
                 .add_enabled(
                     self.selected.is_some(),
-                    egui::Button::new(if existing {
+                    egui::Button::new(t(if existing {
                         "Load settings into project"
                     } else {
                         "Load preset"
-                    }),
+                    })),
                 )
                 .clicked();
-            if ui.button("Open presets folder").clicked()
+            if ui.button(t("Open presets folder")).clicked()
                 && let Err(error) = open::that(&self.preset_dir)
             {
                 self.fail(error.into());
             }
-            if ui.button("Refresh").clicked() {
+            if ui.button(t("Refresh")).clicked() {
                 self.refresh_presets();
             }
         });
@@ -1137,12 +1196,13 @@ impl Creator {
             let reset = ui
                 .horizontal_wrapped(|ui| {
                     muted(ui, format!("Active kit · {name}"));
-                    ui.button("Use default kit").clicked()
+                    ui.button(t("Use default kit")).clicked()
                 })
                 .inner;
             if reset {
                 self.draft_kits[index] = None;
                 self.drafts[index].clear();
+                self.draft_keyframes[index] = KeyframeTimeline::default();
             }
         }
     }
@@ -1193,11 +1253,11 @@ impl Creator {
             egui::Modal::new(egui::Id::new("remove-wallpaper-feature")).show(ui.ctx(), |ui| {
                 ui.label(format!("Remove these features? {}", names.join(", ")));
                 ui.horizontal(|ui| {
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(t("Cancel")).clicked() {
                         selection = composition.without(&id, false);
                         pending = None;
                     }
-                    if ui.button("Remove features").clicked() {
+                    if ui.button(t("Remove features")).clicked() {
                         selection = composition.without(&id, true);
                         pending = None;
                     }
@@ -1404,7 +1464,7 @@ impl Creator {
                 .width(208.0)
                 .selected_text(next.as_deref().unwrap_or("Manual setup"))
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut next, None, "Manual setup");
+                    ui.selectable_value(&mut next, None, t("Manual setup"));
                     for name in self.creations.entries.keys() {
                         ui.selectable_value(&mut next, Some(name.clone()), name);
                     }
@@ -1437,7 +1497,7 @@ impl Creator {
             if let Some(input) = setup.as_deref() {
                 ui.add(
                     theme::field(&mut self.creation_name)
-                        .hint_text("Creation preset name")
+                        .hint_text(t("Creation preset name"))
                         .desired_width(185.0)
                         .char_limit(80),
                 );
@@ -1505,7 +1565,7 @@ impl Creator {
     fn feature_updater(&mut self, ui: &mut Ui, project: &BuiltProject, ctx: &egui::Context) {
         let active = self.project_kit.as_ref().unwrap_or(&self.kit).clone();
         self.module_tools(ui, &active, Some(project));
-        egui::CollapsingHeader::new("Feature updater").show(ui,|ui|{
+        egui::CollapsingHeader::new(t("Feature updater")).show(ui,|ui|{
             muted(ui,format!("Target: {}",project.path.display()));
             let label=self.presets.iter().find(|p|Some(&p.path)==self.feature_source.as_ref() && p.bundled).map(|p|p.name.as_str()).unwrap_or("Choose a full kit");
             ComboBox::from_id_salt("feature-source").width(245.0).selected_text(label).show_ui(ui,|ui|{
@@ -1515,7 +1575,7 @@ impl Creator {
             });
             muted(ui,"Close the wallpaper editor first. This replaces kit layers, scripts, quotes and assets.");
             muted(ui,"Compatible settings are kept. Replaced files are backed up beside the project.");
-            if ui.add_enabled(self.feature_source.is_some(),egui::Button::new("Update project features")).clicked()
+            if ui.add_enabled(self.feature_source.is_some(),egui::Button::new(t("Update project features"))).clicked()
                 && let Some(source)=self.feature_source.clone(){
                     let project=project.clone();
                     self.spawn("Checking project features",move |cancel,sender,ui|{
@@ -1573,14 +1633,14 @@ impl Creator {
         let save_key = shortcut(egui::Key::S) && can_save;
         ui.horizontal_wrapped(|ui| {
             if settings.discard {
-                ui.label("Discard unsaved changes?");
-                if ui.button("Discard").clicked() {
+                ui.label(t("Discard unsaved changes?"));
+                if ui.button(t("Discard")).clicked() {
                     finished = true;
                 }
-                if ui.button("Keep editing").clicked() {
+                if ui.button(t("Keep editing")).clicked() {
                     settings.discard = false;
                 }
-            } else if ui.button("Back").clicked() {
+            } else if ui.button(t("Back")).clicked() {
                 settings.discard = settings.dirty();
                 finished = !settings.discard;
             }
@@ -1593,17 +1653,17 @@ impl Creator {
                 },
             )).inner;
             let preview =
-                can_save && existing && self.engine.is_some() && ui.button("Save and preview").clicked();
+                can_save && existing && self.engine.is_some() && ui.button(t("Save and preview")).clicked();
             let toggle_label = if settings.visual {
                 "Settings list"
             } else {
                 "Visual editor"
             };
-            if ui.button(toggle_label).clicked() {
+            if ui.button(t(toggle_label)).clicked() {
                 settings.visual = !settings.visual;
             }
             if settings.dirty() {
-                ui.label(RichText::new("Unsaved changes").color(pal().accent));
+                ui.label(RichText::new(t("Unsaved changes")).color(pal().accent));
             }
             if save || preview {
                 if let Some(project) = &settings.project {
@@ -1632,6 +1692,8 @@ impl Creator {
                             (!Arc::ptr_eq(&settings.kit, &self.kit)).then(|| "Default kit".into())
                         })
                         .map(|name| (name, settings.kit.clone()));
+                    self.draft_keyframes[usize::from(settings.control)] =
+                        settings.editor.keyframes.clone();
                     let draft = &mut self.drafts[usize::from(settings.control)];
                     *draft = settings
                         .values
@@ -1705,7 +1767,7 @@ impl Creator {
                     .and_then(|p| p.path.parent().map(Path::to_path_buf))
                     .unwrap_or_else(|| settings.kit.root.clone());
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Import .cube LUT").clicked()
+                    if ui.button(t("Import .cube LUT")).clicked()
                         && let Some(cube) = FileDialog::new()
                             .set_title("Import 3D .cube LUT (sRGB / Rec.709)")
                             .add_filter("3D LUT", &["cube"])
@@ -1724,7 +1786,7 @@ impl Creator {
                             Err(error) => self.fail(error),
                         }
                     }
-                    if ui.button("Reset to Identity LUT").clicked() {
+                    if ui.button(t("Reset to Identity LUT")).clicked() {
                         match crate::lut::write_identity(&target_root, crate::lut::DEFAULT_LUT_SIZE)
                         {
                             Ok(lut) => {
@@ -1757,7 +1819,7 @@ impl Creator {
                     .and_then(|p| p.path.parent().map(Path::to_path_buf))
                     .unwrap_or_else(|| settings.kit.root.clone());
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Import cursor image").clicked()
+                    if ui.button(t("Import cursor image")).clicked()
                         && let Some(image_path) = FileDialog::new()
                             .set_title("Import custom cursor image (PNG / GIF / JPEG)")
                             .add_filter("Image", &["png", "gif", "jpg", "jpeg"])
@@ -1779,7 +1841,7 @@ impl Creator {
                             Err(error) => self.fail(error),
                         }
                     }
-                    if ui.button("Reset cursor artwork").clicked() {
+                    if ui.button(t("Reset cursor artwork")).clicked() {
                         match crate::cursor_art::write_placeholder(&target_root) {
                             Ok(()) => {
                                 settings
@@ -1802,7 +1864,7 @@ impl Creator {
                 self.load_into_editor(&mut settings);
             }
             ui.horizontal_wrapped(|ui| {
-                ui.menu_button("Export portable ZIP…", |ui| {
+                ui.menu_button(t("Export portable ZIP…"), |ui| {
                     let selected = self.presets.iter().find(|entry| {
                         entry.bundled && Some(&entry.path) == self.selected.as_ref()
                     }).cloned();
@@ -1817,22 +1879,22 @@ impl Creator {
                             }
                         }
                     } else {
-                        ui.weak("Select a saved full kit preset.");
+                        ui.weak(t("Select a saved full kit preset."));
                     }
                 });
-                if ui.button("Import preset").clicked() && self.external_preset(&settings.kit) {
+                if ui.button(t("Import preset")).clicked() && self.external_preset(&settings.kit) {
                     self.load_into_editor(&mut settings);
                 }
                 ui.add(
                     theme::field(&mut self.preset_name)
-                        .hint_text("New preset name")
+                        .hint_text(t("New preset name"))
                         .char_limit(80)
                         .desired_width(200.0),
                 );
                 if ui
                     .add_enabled(
                         !self.preset_name.trim().is_empty(),
-                        egui::Button::new("Save full kit preset"),
+                        egui::Button::new(t("Save full kit preset")),
                     )
                     .clicked()
                 {
@@ -1857,7 +1919,7 @@ impl Creator {
                                 && entry.path.is_file()
                                 && Some(&entry.path) == self.selected.as_ref()
                         }),
-                        egui::Button::new("Update selected preset"),
+                        egui::Button::new(t("Update selected preset")),
                     )
                     .clicked()
                     && let Some(path) = &self.selected
@@ -1885,8 +1947,8 @@ impl Creator {
                     ),
                 );
                 ui.horizontal_wrapped(|ui| {
-                    let update=ui.button("Update library").on_hover_text("Download new Wikiquote and Sagius entries. Your imported quotes are kept.").clicked();
-                    let file=if ui.button("Import JSON or TXT").clicked(){
+                    let update=ui.button(t("Update library")).on_hover_text(tip("Download new Wikiquote and Sagius entries. Your imported quotes are kept.")).clicked();
+                    let file=if ui.button(t("Import JSON or TXT")).clicked(){
                         FileDialog::new().set_title("Import quotes into this preset").add_filter("Quote lists",&["json","txt"]).pick_file()
                     } else {None};
                     if update || file.is_some(){
@@ -1901,7 +1963,7 @@ impl Creator {
                     ui,
                     "Updates and imports save immediately in this kit. Every new build includes the full collection, including imports.",
                 );
-                egui::CollapsingHeader::new("Browse quotes and configure playback").show(ui,|ui|{
+                egui::CollapsingHeader::new(t("Browse quotes and configure playback")).show(ui,|ui|{
                     Grid::new("quote-controls").num_columns(2).spacing(vec2(12.0,8.0)).show(ui,|ui|{
                         for key in ["resonant_show_title","resonant_title_click_quotes","resonant_quote_auto","resonant_quote_interval","resonant_quote_daily_mode","resonant_quote_favorites_only","resonant_quote_author","resonant_quote_language","resonant_quote_dual_order","resonant_quote_dual_fallback","resonant_quote_reveal_mode","resonant_quote_panel_enabled","resonant_quote_source","resonant_quote_category","resonant_quote_category_slots"]{
                             if let Some(spec)=settings.specs.get(key){
@@ -1927,22 +1989,29 @@ impl Creator {
         ui.horizontal_wrapped(|ui| {
             ui.add(
                 theme::field(&mut settings.query)
-                    .hint_text("Search wallpaper settings")
+                    .hint_text(t("Search wallpaper settings"))
                     .desired_width(240.0),
             );
             ComboBox::from_id_salt("categories")
-                .selected_text(settings.category.as_deref().unwrap_or("All categories"))
+                .selected_text(heading(settings.category.as_deref().unwrap_or("All categories")))
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut settings.category, None, "All categories");
+                    ui.selectable_value(&mut settings.category, None, t("All categories"));
                     for (category, _) in &groups {
                         ui.selectable_value(
                             &mut settings.category,
                             Some(category.clone()),
-                            category,
+                            heading(category),
                         );
                     }
                 });
-            if ui.button("Reset to profile").clicked() {
+            for (simple, label) in [(true, "Simple"), (false, "All settings")] {
+                if ui.selectable_label(self.prefs.simple == simple, t(label)).clicked() {
+                    self.prefs.simple = simple;
+                    settings.category = None;
+                    self.save_prefs();
+                }
+            }
+            if ui.button(t("Reset to profile")).clicked() {
                 for (key, value) in &settings.defaults {
                     if project::clocks::shareable_key(key)
                         && settings
@@ -1956,6 +2025,14 @@ impl Creator {
             }
         });
         let lower = settings.query.trim().to_lowercase();
+        // Searching or choosing a category always looks through every setting.
+        let simple = self.prefs.simple
+            && lower.is_empty()
+            && settings.category.is_none()
+            && settings.specs.keys().any(|key| is_simple(key));
+        if simple {
+            muted(ui, "The settings people use most. Search or choose All settings for the rest.");
+        }
         let mut matched = false;
         for (category, keys) in groups {
             if settings
@@ -1968,6 +2045,7 @@ impl Creator {
             let selected: Vec<_> = keys
                 .into_iter()
                 .filter(|key| existing || project::clocks::shareable_key(key))
+                .filter(|key| !simple || is_simple(key))
                 .filter(|key| {
                     lower.is_empty()
                         || key.contains(&lower)
@@ -1991,7 +2069,7 @@ impl Creator {
                             let spec = &settings.specs[&key];
                             let fallback = spec["value"].clone();
                             let value = settings.values.entry(key.clone()).or_insert(fallback);
-                            let label = ui.label(spec["text"].as_str().unwrap_or(&key));
+                            let label = ui.label(t(spec["text"].as_str().unwrap_or(&key)));
                             if let Some(hint) = spec["creatorHint"].as_str() {
                                 label.on_hover_text(hint);
                             }
@@ -2028,6 +2106,13 @@ impl eframe::App for Creator {
             self.choose_video(ctx);
         }
         self.displays.refresh();
+        if std::mem::take(&mut self.check_on_start) {
+            self.check_updates(false, ctx);
+        }
+        self.poll_updates();
+        if let Some(text) = self.copy_text.take() {
+            ctx.copy_text(text);
+        }
         if self.scanned.elapsed() >= Duration::from_secs(3) {
             self.refresh_presets();
         }
@@ -2065,6 +2150,8 @@ impl eframe::App for Creator {
                                 "Workshop Manager"
                             } else if self.project_tools.is_some() {
                                 "Performance & diagnostics"
+                            } else if self.extras.is_some() {
+                                "Videos, lyrics and depth"
                             } else if self.settings.is_some() {
                                 "Wallpaper settings"
                             } else if self.library.open {
@@ -2083,6 +2170,8 @@ impl eframe::App for Creator {
                                     .into()
                             } else if let Some(tools) = &self.project_tools {
                                 tools.title.clone()
+                            } else if let Some(extras) = &self.extras {
+                                extras.title.clone()
                             } else if let Some(settings) = &self.settings {
                                 settings.project.as_ref().map_or_else(
                                     || "Next video".into(),
@@ -2105,9 +2194,9 @@ impl eframe::App for Creator {
                             } else {
                                 "Turn a video into an editable Wallpaper Engine scene.".into()
                             };
-                        // The menu needs about 420 points. Shorten the subtitle before they meet.
-                        ui.set_max_width((ui.ctx().screen_rect().width() - 470.).max(140.));
-                        ui.add(egui::Label::new(RichText::new(subtitle).color(pal().muted)).truncate());
+                        // The menu needs about 560 points. Shorten the subtitle before they meet.
+                        ui.set_max_width((ui.ctx().screen_rect().width() - 610.).max(140.));
+                        ui.add(egui::Label::new(RichText::new(t(&subtitle)).color(pal().muted)).truncate());
                     });
                     self.navigation_bar(ui, ctx);
                 });
@@ -2130,7 +2219,7 @@ impl eframe::App for Creator {
                                     .find(|line| !line.trim().is_empty())
                                     .unwrap_or("Operation failed.")
                             } else {
-                                &self.status
+                                t(&self.status)
                             };
                             ui.add(
                                 egui::Label::new(RichText::new(text).color(if self.error {
@@ -2147,11 +2236,11 @@ impl eframe::App for Creator {
                     if let Some(job) = &self.job
                         && !self.batch.running()
                         && ui
-                            .button(if watching {
+                            .button(t(if watching {
                                 "Stop monitoring"
                             } else {
                                 "Cancel job"
-                            })
+                            }))
                             .clicked()
                     {
                         job.cancel.store(true, Ordering::Relaxed);
@@ -2161,7 +2250,7 @@ impl eframe::App for Creator {
                             "Canceling"
                         });
                     }
-                    if self.error && ui.button("Copy error").clicked() {
+                    if self.error && ui.button(t("Copy error")).clicked() {
                         ctx.copy_text(self.status.clone());
                     }
                 });
@@ -2205,6 +2294,7 @@ impl eframe::App for Creator {
                 }
                 if self.workshop.is_none()
                     && self.project_tools.is_none()
+                    && self.extras.is_none()
                     && self.settings.is_none()
                     && let Some(setup) = self.setup.take()
                 {
@@ -2216,6 +2306,8 @@ impl eframe::App for Creator {
                         "workshop-scroll"
                     } else if self.project_tools.is_some() {
                         "project-tools-scroll"
+                    } else if self.extras.is_some() {
+                        "extras-scroll"
                     } else if self.settings.is_some() {
                         "settings-scroll"
                     } else {
@@ -2227,6 +2319,8 @@ impl eframe::App for Creator {
                             self.workshop_ui(ui, ctx, manager);
                         } else if let Some(tools) = self.project_tools.take() {
                             self.project_tools_ui(ui, ctx, tools);
+                        } else if let Some(extras) = self.extras.take() {
+                            self.extras_ui(ui, ctx, extras);
                         } else if let Some(settings) = self.settings.take() {
                             self.edit_settings(ui, ctx, settings);
                         } else {
@@ -2242,7 +2336,28 @@ impl eframe::App for Creator {
         if self.displays.open && self.job.is_none() {
             self.display_window(ctx);
         }
+        if self.job.is_none() {
+            self.picture_window(ctx);
+            self.weather_window(ctx);
+        }
     }
+}
+
+/// The settings shown first. Extra layers add their own short lists.
+fn is_simple(key: &str) -> bool {
+    const KEYS: [&str; 25] = [
+        "show_title", "title_text", "title_size", "title_color",
+        "show_clock", "clock_24h", "clock_size", "clock_color",
+        "show_date", "overlay_color", "audio_mute", "audio_volume",
+        "rain_enabled", "snow_enabled", "show_fog", "lightning_enabled",
+        "bloom_enabled", "vignette_enabled", "grain", "mouse_parallax",
+        "visualizer_enabled", "music_panel", "scene_tint", "show_cursor",
+        "reduced_motion",
+    ];
+    key.starts_with("creator_")
+        || key
+            .strip_prefix("resonant_")
+            .is_some_and(|key| KEYS.contains(&key) || key.starts_with("recipe_"))
 }
 
 fn groups(specs: &Values) -> Vec<(String, Vec<String>)> {
@@ -2269,7 +2384,7 @@ fn paint_value(ui: &mut Ui, spec: &Value, value: &mut Value) {
     match spec["type"].as_str().unwrap_or("") {
         "bool" => {
             let mut checked = value.as_bool().unwrap_or_default();
-            let label = if checked { "On" } else { "Off" };
+            let label = t(if checked { "On" } else { "Off" });
             if ui.checkbox(&mut checked, label).changed() {
                 *value = json!(checked);
             }
@@ -2393,10 +2508,10 @@ fn select<T: Choice>(
         ComboBox::from_id_salt(id)
             .width(ui.available_width().clamp(140., 260.))
             .wrap_mode(egui::TextWrapMode::Truncate)
-            .selected_text(value.label())
+            .selected_text(t(value.label()))
             .show_ui(ui, |ui| {
                 for &item in T::ITEMS.iter().filter(|&&item| enabled(item)) {
-                    ui.selectable_value(value, item, item.label());
+                    ui.selectable_value(value, item, t(item.label()));
                 }
             });
     });
@@ -2426,12 +2541,12 @@ fn optional_u32(
 }
 
 fn advanced_gif(ui: &mut Ui, gif: &mut media::GifSettings) {
-    egui::CollapsingHeader::new("Advanced GIF maker")
+    egui::CollapsingHeader::new(t("Advanced GIF maker"))
         .default_open(true)
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Presets");
-                if ui.button("Small").clicked() {
+                ui.label(t("Presets"));
+                if ui.button(t("Small")).clicked() {
                     *gif = media::GifSettings {
                         size: 160,
                         fps: 8,
@@ -2439,10 +2554,10 @@ fn advanced_gif(ui: &mut Ui, gif: &mut media::GifSettings) {
                         ..Default::default()
                     };
                 }
-                if ui.button("Balanced").clicked() {
+                if ui.button(t("Balanced")).clicked() {
                     *gif = Default::default();
                 }
-                if ui.button("Detailed").clicked() {
+                if ui.button(t("Detailed")).clicked() {
                     *gif = media::GifSettings {
                         size: 384,
                         fps: 20,
@@ -2469,11 +2584,11 @@ fn advanced_gif(ui: &mut Ui, gif: &mut media::GifSettings) {
                         .suffix(" px"),
                 );
             });
-            ui.checkbox(&mut gif.square, "Crop to square");
+            ui.checkbox(&mut gif.square, t("Crop to square"));
             if gif.square {
                 labeled(ui, "Crop position", |ui| {
                     ui.add(egui::Slider::new(&mut gif.focus, 0.0..=1.0).max_decimals(2))
-                        .on_hover_text("0 is left or top, 0.5 is center, 1 is right or bottom.");
+                        .on_hover_text(tip("0 is left or top, 0.5 is center, 1 is right or bottom."));
                 });
             }
             labeled(ui, "Colors", |ui| {
@@ -2488,12 +2603,12 @@ fn thumbnail_picker(ui: &mut Ui, setup: &mut Setup) {
     let options = &mut setup.options;
     ui.horizontal_wrapped(|ui| {
         for &mode in ThumbnailMode::ITEMS {
-            ui.selectable_value(&mut options.thumbnail_mode, mode, mode.label());
+            ui.selectable_value(&mut options.thumbnail_mode, mode, t(mode.label()));
         }
     });
     if options.thumbnail_mode == ThumbnailMode::Custom {
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Choose image...").clicked()
+            if ui.button(t("Choose image...")).clicked()
                 && let Some(path) = FileDialog::new()
                     .set_title("Choose a thumbnail")
                     .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
@@ -2521,7 +2636,7 @@ fn thumbnail_picker(ui: &mut Ui, setup: &mut Setup) {
         let time = options.thumbnail.get_or_insert(0.0);
         *time = time.min(limit);
         ui.horizontal_wrapped(|ui| {
-            ui.label(if gif { "GIF start" } else { "Frame time" });
+            ui.label(t(if gif { "GIF start" } else { "Frame time" }));
             ui.spacing_mut().slider_width = (ui.available_width() - 166.0).clamp(92.0, 620.0);
             ui.add(
                 egui::Slider::new(time, 0.0..=limit)
@@ -2530,12 +2645,12 @@ fn thumbnail_picker(ui: &mut Ui, setup: &mut Setup) {
             );
             if ui
                 .small_button("<")
-                .on_hover_text("Previous frame")
+                .on_hover_text(tip("Previous frame"))
                 .clicked()
             {
                 *time = (*time - step).max(0.0);
             }
-            if ui.small_button(">").on_hover_text("Next frame").clicked() {
+            if ui.small_button(">").on_hover_text(tip("Next frame")).clicked() {
                 *time = (*time + step).min(limit);
             }
         });
@@ -2543,7 +2658,7 @@ fn thumbnail_picker(ui: &mut Ui, setup: &mut Setup) {
             let remaining = (length.unwrap_or(86400.0) - *time).clamp(0.2, 10.0);
             let mut duration = options.gif_duration.unwrap_or(3.0).min(remaining);
             ui.horizontal_wrapped(|ui| {
-                ui.label("GIF length");
+                ui.label(t("GIF length"));
                 if ui
                     .add(
                         egui::Slider::new(&mut duration, 0.2..=remaining)

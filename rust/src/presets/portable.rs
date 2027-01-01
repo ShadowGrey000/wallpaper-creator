@@ -103,7 +103,7 @@ fn package_names(root: &Path, data: &Value) -> Result<BTreeSet<String>> {
             names.insert(file.into());
         }
     }
-    names.retain(|name| !crate::advanced::is_excluded_advanced_file(name));
+    names.retain(|name| !crate::private_files::excluded_file(name));
     Ok(names)
 }
 

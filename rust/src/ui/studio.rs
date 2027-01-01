@@ -38,7 +38,7 @@ impl Page {
 
 fn eyebrow(ui: &mut Ui, label: &str) {
     ui.label(
-        RichText::new(label)
+        RichText::new(t(label))
             .size(11.0)
             .strong()
             .color(pal().muted)
@@ -138,7 +138,7 @@ fn glyph(p: &egui::Painter, origin: Pos2, page: Page, color: Color32) {
 fn navigation(ui: &mut Ui, current: &mut Page, vertical: bool) {
     let item = |ui: &mut Ui, page: Page, label: &str, current: &mut Page| {
         if !vertical {
-            ui.selectable_value(current, page, label);
+            ui.selectable_value(current, page, t(label));
             return;
         }
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 37.), Sense::click());
@@ -175,7 +175,7 @@ fn navigation(ui: &mut Ui, current: &mut Page, vertical: bool) {
         ui.painter().text(
             r.left_center() + vec2(43., 0.),
             egui::Align2::LEFT_CENTER,
-            label,
+            t(label),
             egui::FontId::proportional(14.5),
             ink,
         );
@@ -265,7 +265,7 @@ fn source_line(ui: &mut Ui, s: &Setup) {
 
 fn stat(ui: &mut Ui, key: &str, val: String) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(key).size(13.).color(pal().muted));
+        ui.label(RichText::new(t(key)).size(13.).color(pal().muted));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.add(egui::Label::new(RichText::new(&val).size(13.5)).truncate())
                 .on_hover_text(val);
@@ -278,6 +278,7 @@ impl Creator {
         let mut action = None;
         let mut perf_action = None;
         let mut compression_sample = None;
+        let mut upscale = None;
         let width = ui.available_width().min(1520.);
         let left = ui.cursor().min.x + (ui.available_width() - width) / 2.;
         ui.scope_builder(UiBuilder::new().max_rect(Rect::from_min_size(pos2(left,ui.cursor().min.y),vec2(width,ui.available_height()))),|ui|{
@@ -302,7 +303,7 @@ impl Creator {
                     if o.codec==Codec::Copy && matches!(setup.page,Encoder|Picture|Color){
                         section(ui,"Native video");
                         muted(ui,"This mode preserves the original video stream. Switch to encoding to change these settings.");
-                        if ui.button("Encode & adjust").clicked(){o.codec=setup.previous_codec;}
+                        if ui.button(t("Encode & adjust")).clicked(){o.codec=setup.previous_codec;}
                         return;
                     }
                     match setup.page {
@@ -330,18 +331,19 @@ impl Creator {
                         Picture=>{
                             picture::stabilization(ui,o,setup.perf.stabilization.as_deref());
                             picture::enhancements(ui,o,&setup.source,&setup.path,&mut setup.comparison);
+                            upscale = assist::upscaling(ui,setup,&mut self.detail);
                         }
                         AudioPage=>delivery::audio(ui,setup,self.next_kit(setup.control).has_audio_layer()),
                         Thumbnail=>thumbnail_picker(ui,setup),
                         Wallpaper=>{
                             section(ui,"Wallpaper settings");
                             ui.horizontal_wrapped(|ui| {
-                                ui.selectable_value(&mut setup.control, true, "Styled");
-                                ui.selectable_value(&mut setup.control, false, "Plain");
+                                ui.selectable_value(&mut setup.control, true, t("Styled"));
+                                ui.selectable_value(&mut setup.control, false, t("Plain"));
                             });
                             if self.preset_picker(ui,"video-preset",false){self.load_next_preset(setup.control);}
                             self.active_kit(ui,setup.control);
-                            if ui.button("Edit wallpaper settings").clicked(){self.open_settings(None,setup.control,&setup.options.title,Some(setup));}
+                            if ui.button(t("Edit wallpaper settings")).clicked(){self.open_settings(None,setup.control,&setup.options.title,Some(setup));}
                             ui.separator();
                             section(ui,"Save location");
                             self.destination(ui,setup);
@@ -366,7 +368,7 @@ impl Creator {
                         ui.horizontal(|ui|{
                             eyebrow(ui,"OUTPUT");
                             ui.with_layout(Layout::right_to_left(Align::Center),|ui|{
-                                if ui.small_button("Edit thumbnail").clicked(){setup.page=Thumbnail;}
+                                if ui.small_button(t("Edit thumbnail")).clicked(){setup.page=Thumbnail;}
                             });
                         });
                         let h=(ui.available_width()*0.5625).clamp(125.,232.);
@@ -380,7 +382,7 @@ impl Creator {
                             }
                         });
                         ui.add_space(3.);
-                        ui.label("Project name");
+                        ui.label(t("Project name"));
                         ui.add(theme::field(&mut setup.options.title).char_limit(120).desired_width(f32::INFINITY));
                         let opts=setup.prepared();
                         let source=&setup.source;
@@ -414,7 +416,7 @@ impl Creator {
                                     } else {
                                         format!("May exceed the {:.3} MB MP4 budget.", budget)
                                     });
-                                    if ui.link("Open Performance & Size optimizer").clicked() {
+                                    if ui.link(t("Open Performance & Size optimizer")).clicked() {
                                         setup.page = Performance;
                                     }
                                 }
@@ -431,11 +433,14 @@ impl Creator {
                 });
                 let actions=Rect::from_min_max(pos2(summary.left(),summary.bottom()+12.),pos2(summary.right(),summary.bottom()+54.));
                 ui.scope_builder(UiBuilder::new().max_rect(actions).layout(Layout::left_to_right(Align::Center)),|ui|{
-                    if ui.add_sized([74.,40.],egui::Button::new("Cancel")).clicked(){action=Some(false);}
-                    if ui.add_sized([ui.available_width(),40.],egui::Button::new(RichText::new("Build wallpaper").family(theme::semibold()).color(pal().on_accent)).fill(pal().accent)).clicked(){action=Some(true);}
+                    if ui.add_sized([74.,40.],egui::Button::new(t("Cancel"))).clicked(){action=Some(false);}
+                    if ui.add_sized([ui.available_width(),40.],egui::Button::new(RichText::new(t("Build wallpaper")).family(theme::semibold()).color(pal().on_accent)).fill(pal().accent)).clicked(){action=Some(true);}
                 });
             });
         });
+        if let Some(upscale) = upscale {
+            self.upscale(upscale, setup, ctx);
+        }
         if let Some(sample) = compression_sample {
             let input = setup.path.clone();
             let options = setup.prepared();
@@ -479,13 +484,13 @@ impl Creator {
         let path = s.folder.display().to_string();
         ui.add(egui::Label::new(RichText::new(&path).color(pal().muted).size(13.)).truncate())
             .on_hover_text(path);
-        if ui.button("Change folder").clicked()
+        if ui.button(t("Change folder")).clicked()
             && let Some(folder) = self.choose_folder(&s.folder)
         {
             s.folder = folder;
         }
         if self.engine.is_some() {
-            ui.checkbox(&mut s.apply, "Apply after building");
+            ui.checkbox(&mut s.apply, t("Apply after building"));
             if s.apply {
                 self.displays.picker(ui, ui.id().with("apply-target"));
             }

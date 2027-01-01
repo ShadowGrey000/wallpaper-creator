@@ -204,10 +204,8 @@ pub(super) fn setup(context: &egui::Context, kit: Option<&Kit>) {
     let system = std::env::var_os("WINDIR")
         .map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from)
         .join("Fonts");
-    let arabic = kit.map(|kit| {
-        kit.root
-            .join("assets/fonts/resonant_kit/NotoNaskhArabic-Regular.ttf")
-    });
+    let arabic =
+        kit.and_then(|kit| kit.asset("fonts/resonant_kit/NotoNaskhArabic-Regular.ttf").ok());
     for (family, file, first) in [
         (0, Some(system.join("segoeui.ttf")), true),
         (1, Some(system.join("seguisb.ttf")), true),
@@ -246,7 +244,7 @@ pub(super) fn setup(context: &egui::Context, kit: Option<&Kit>) {
 
 pub(super) fn filled(label: &str) -> egui::Button<'_> {
     egui::Button::new(
-        RichText::new(label)
+        RichText::new(t(label))
             .family(semibold())
             .color(pal().on_accent),
     )
@@ -272,15 +270,17 @@ pub(super) fn card(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
 }
 
 pub(super) fn muted(ui: &mut Ui, text: impl Into<String>) {
+    let text = paragraph(ui, &text.into());
     ui.label(RichText::new(text).color(pal().muted));
 }
 
 pub(super) fn danger(ui: &mut Ui, text: impl Into<String>) {
+    let text = paragraph(ui, &text.into());
     ui.label(RichText::new(text).color(pal().danger));
 }
 
 pub(super) fn title(ui: &mut Ui, name: &str) {
-    ui.label(RichText::new(name).size(21.0).family(semibold()));
+    ui.label(RichText::new(heading(name)).size(21.0).family(semibold()));
 }
 
 pub(super) fn field(text: &mut String) -> egui::TextEdit<'_> {
@@ -296,7 +296,7 @@ pub(super) fn fold(ui: &mut Ui, name: &str, add: impl FnOnce(&mut Ui)) {
         .inner_margin(Margin::symmetric(14, 5))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            egui::CollapsingHeader::new(RichText::new(name).size(15.).family(semibold()))
+            egui::CollapsingHeader::new(RichText::new(t(name)).size(15.).family(semibold()))
                 .show_unindented(ui, |ui| {
                     add(ui);
                     ui.add_space(6.);
@@ -305,7 +305,7 @@ pub(super) fn fold(ui: &mut Ui, name: &str, add: impl FnOnce(&mut Ui)) {
 }
 
 pub(super) fn section(ui: &mut Ui, name: &str) {
-    ui.label(RichText::new(name).size(16.0).family(semibold()));
+    ui.label(RichText::new(heading(name)).size(16.0).family(semibold()));
 }
 
 /// Paths from `canonicalize` carry a verbatim prefix that means nothing to people.
@@ -322,6 +322,10 @@ pub(super) fn shown(path: &Path) -> String {
 pub(super) struct Preferences {
     pub theme: String,
     pub zoom: f32,
+    pub check_updates: bool,
+    /// Show only the most useful wallpaper settings.
+    pub simple: bool,
+    pub arabic: bool,
 }
 
 impl Default for Preferences {
@@ -329,6 +333,9 @@ impl Default for Preferences {
         Self {
             theme: THEMES[0].name.into(),
             zoom: 1.,
+            check_updates: false,
+            simple: true,
+            arabic: false,
         }
     }
 }

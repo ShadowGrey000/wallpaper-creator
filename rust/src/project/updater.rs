@@ -349,6 +349,7 @@ pub fn plan_features(
         });
     }
     *layers = ordered;
+    keyframes::bind_scene(&mut updated, &KeyframeTimeline::load_from_project(root)?)?;
     write_json(&stage.join(&scene_name), &updated)?;
     BuiltProject::open(staged_meta, kit)?;
     for item in kit.data["assets"].as_array().unwrap() {

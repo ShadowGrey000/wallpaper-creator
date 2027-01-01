@@ -1,0 +1,34 @@
+name: Something doesn't work
+description: A problem with the app or with a wallpaper it made
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Also say what you expected. A screenshot helps. Hide private file names first.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      placeholder: |
+        1. Drop a 1080p video
+        2. Choose the AURORA look
+        3. Select Build wallpaper
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: In the app, select Help, then Copy diagnostics, and paste the text. File names can appear in it, so read it first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: App, Windows and Wallpaper Engine version
+      placeholder: Wallpaper Creator 1.1.0, Windows 11, Wallpaper Engine 2.9
+    validations:
+      required: true

@@ -1,5 +1,5 @@
 use super::*;
-use crate::advanced::keyframes::{Interpolation, KeyframeTrackSet, TrackKind};
+use crate::keyframes::{Interpolation, KeyframeTrackSet, TrackKind};
 use egui::{Align2, Color32, FontId, Id, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -126,15 +126,15 @@ impl VisualEditor {
         title: &str,
         values: &Values,
         local_asset: Option<PathBuf>,
-    ) -> Result<crate::advanced::web_export::WebExportResult> {
-        let req = crate::advanced::web_export::WebExportRequest {
+    ) -> Result<crate::web_export::WebExportResult> {
+        let req = crate::web_export::WebExportRequest {
             title: title.to_owned(),
             output_dir: output_dir.to_path_buf(),
             values: values.clone(),
             local_asset,
             keyframes: (!self.keyframes.is_empty()).then(|| self.keyframes.clone()),
         };
-        crate::advanced::web_export::export_web_wallpaper(&req)
+        crate::web_export::export_web_wallpaper(&req)
     }
 
     pub(super) fn show_keyframe_timeline(
@@ -201,7 +201,7 @@ impl VisualEditor {
                     }
                     self.timeline_ui.playing = !self.timeline_ui.playing;
                 }
-                if ui.button("0s").on_hover_text("Jump playhead to 0.0s").clicked() {
+                if ui.button("0s").on_hover_text(tip("Jump playhead to 0.0s")).clicked() {
                     self.keyframe_playhead_secs = 0.0;
                     self.timeline_ui.playing = false;
                 }
@@ -227,7 +227,7 @@ impl VisualEditor {
                 {
                     timing_changed = true;
                 }
-                if ui.checkbox(&mut loop_edit, "Loop").changed() {
+                if ui.checkbox(&mut loop_edit, t("Loop")).changed() {
                     timing_changed = true;
                 }
                 if timing_changed {
@@ -235,16 +235,16 @@ impl VisualEditor {
                 }
 
                 ui.separator();
-                ui.label("New key:");
+                ui.label(t("New key:"));
                 for mode in Interpolation::ALL {
-                    ui.selectable_value(&mut self.timeline_ui.new_interpolation, mode, mode.label());
+                    ui.selectable_value(&mut self.timeline_ui.new_interpolation, mode, t(mode.label()));
                 }
 
                 ui.separator();
                 let has_keys = !self.keyframes.is_empty();
                 if ui
-                    .add_enabled(has_keys, egui::Button::new("Export SceneScript"))
-                    .on_disabled_hover_text("Add at least one keyframe before exporting.")
+                    .add_enabled(has_keys, egui::Button::new(t("Export SceneScript")))
+                    .on_disabled_hover_text(tip("Add at least one keyframe before exporting."))
                     .clicked()
                 {
                     let dest = self
@@ -271,9 +271,9 @@ impl VisualEditor {
                     }
                 }
                 if ui
-                    .button("Export Web…")
+                    .button(t("Export Web…"))
                     .on_hover_text(
-                        "Export a separate offline Web wallpaper (type: web) with keyframes.",
+                        tip("Export a separate offline Web wallpaper (type: web) with keyframes."),
                     )
                     .clicked()
                     && let Some(dir) = FileDialog::new().pick_folder()
@@ -366,7 +366,7 @@ impl VisualEditor {
                                         egui::Layout::right_to_left(egui::Align::Center),
                                         |ui| {
                                             let btn = ui
-                                                .small_button("+ Key")
+                                                .small_button(t("+ Key"))
                                                 .on_hover_text(format!(
                                                     "Add {} keyframe at {:.2}s",
                                                     kind.label(),
@@ -721,7 +721,7 @@ impl VisualEditor {
                                     self.keyframe_playhead_secs = t;
                                 }
                                 for m in Interpolation::ALL {
-                                    if ui.selectable_value(&mut mode, m, m.label()).changed() {
+                                    if ui.selectable_value(&mut mode, m, super::t(m.label())).changed() {
                                         self.set_keyframe_interpolation(
                                             values,
                                             &sel.target,
@@ -782,7 +782,7 @@ impl VisualEditor {
                                     self.keyframe_playhead_secs = t;
                                 }
                                 for m in Interpolation::ALL {
-                                    if ui.selectable_value(&mut mode, m, m.label()).changed() {
+                                    if ui.selectable_value(&mut mode, m, super::t(m.label())).changed() {
                                         self.set_keyframe_interpolation(
                                             values,
                                             &sel.target,
@@ -855,7 +855,7 @@ impl VisualEditor {
                                     self.keyframe_playhead_secs = t;
                                 }
                                 for m in Interpolation::ALL {
-                                    if ui.selectable_value(&mut mode, m, m.label()).changed() {
+                                    if ui.selectable_value(&mut mode, m, super::t(m.label())).changed() {
                                         self.set_keyframe_interpolation(
                                             values,
                                             &sel.target,
@@ -874,7 +874,7 @@ impl VisualEditor {
                             i.key_pressed(egui::Key::Delete)
                                 || i.key_pressed(egui::Key::Backspace)
                         });
-                    let del_btn = ui.button("Delete keyframe");
+                    let del_btn = ui.button(t("Delete keyframe"));
                     #[cfg(test)]
                     {
                         self.timeline_ui.test_delete_btn = Some(del_btn.rect.center());
@@ -895,7 +895,7 @@ impl VisualEditor {
             }
             muted(
                 ui,
-                "Keyframes save with the project. Export SceneScript to bind them to layers in Wallpaper Editor, or Export Web to make a standalone web wallpaper.",
+                "Saving attaches keyframes to the wallpaper. They start when it loads. Export SceneScript writes them as separate files for your own scenes, and Export Web makes a standalone web wallpaper.",
             );
         });
     }
@@ -1083,7 +1083,7 @@ mod tests {
         let _ = click_at(&ctx, &mut editor, &mut values, &specs, scale_btn);
         assert_eq!(editor.keyframes.tracks["clock"].scale.len(), 1);
 
-        // Set 17.11 required opacity keys: 0 at 0s, 1 at 2s (Linear), duration 4s.
+        // Set opacity keys: 0 at 0s, 1 at 2s (Linear), duration 4s.
         editor.set_opacity_keyframe(&values, "clock", 0.0, 0.0, Interpolation::Linear);
         editor.set_opacity_keyframe(&values, "clock", 2.0, 1.0, Interpolation::Linear);
         editor.set_scale_keyframe(&values, "clock", 2.0, 1.5, Interpolation::Hold);
@@ -1210,6 +1210,13 @@ mod tests {
         assert!(script_src.contains("evaluateKeyframes"));
         assert!(script_src.contains("update"));
         assert_eq!(project::read_editor_scene(&path)?, scene_before);
+        let clock = scene_before["objects"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|layer| layer["name"] == "Resonant Kit - Local clock")
+            .unwrap();
+        assert!(clock["alpha"]["script"].as_str().unwrap().contains("creatorTrack"));
 
         // Web export refuses to overwrite Scene folder and succeeds in a separate folder.
         assert!(

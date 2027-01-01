@@ -143,12 +143,12 @@ pub(super) fn setup_page(
     if setup.options.performance.reduce_particles || setup.options.performance.reduce_blur {
         ui.horizontal_wrapped(|ui| {
             if setup.options.performance.reduce_particles
-                && ui.small_button("Restore particle rate").clicked()
+                && ui.small_button(t("Restore particle rate")).clicked()
             {
                 setup.options.performance.reduce_particles = false;
             }
             if setup.options.performance.reduce_blur
-                && ui.small_button("Restore blur cap").clicked()
+                && ui.small_button(t("Restore blur cap")).clicked()
             {
                 setup.options.performance.reduce_blur = false;
             }
@@ -166,11 +166,11 @@ pub(super) fn setup_page(
         .num_columns(2)
         .spacing(vec2(14.0, 4.0))
         .show(ui, |ui| {
-            ui.label("Decoded textures");
+            ui.label(t("Decoded textures"));
             ui.strong(format_mib(mem.textures));
             ui.end_row();
 
-            ui.label("Mip levels, if generated");
+            ui.label(t("Mip levels, if generated"));
             ui.label(format!("+{}", format_mib(mem.full_mip_chains)));
             ui.end_row();
 
@@ -179,10 +179,10 @@ pub(super) fn setup_page(
                 mem.render_target_passes, size.0, size.1
             ));
             ui.label(format!("≈ {}", format_mib(mem.render_targets)))
-                .on_hover_text("Assumes one RGBA8 target per pass. Wallpaper Engine may reuse targets.");
+                .on_hover_text(tip("Assumes one RGBA8 target per pass. Wallpaper Engine may reuse targets."));
             ui.end_row();
 
-            ui.label("Video buffers and other formats");
+            ui.label(t("Video buffers and other formats"));
             muted(
                 ui,
                 match mem.unknown {
@@ -247,7 +247,7 @@ pub(super) fn setup_page(
                     });
                     muted(ui, format!("Current: {}   →   Proposed: {}", item.current, item.proposed));
                     if ui
-                        .push_id(("accept-opt", idx), |ui| ui.button("Accept change").clicked())
+                        .push_id(("accept-opt", idx), |ui| ui.button(t("Accept change")).clicked())
                         .inner
                     {
                         let entry = media_perf::apply_optimization(&mut setup.options, &item.action);
@@ -283,7 +283,7 @@ pub(super) fn setup_page(
         .num_columns(2)
         .spacing(vec2(14.0, 4.0))
         .show(ui, |ui| {
-            ui.label("MP4 video estimate / budget");
+            ui.label(t("MP4 video estimate / budget"));
             let mp4_text = mp4_mb.map_or_else(
                 || format!("Unknown / {:.3} MB max", budget_bytes as f64 / 1e6),
                 |mb| format!("≈ {mb:.3} MB / {:.3} MB max", budget_bytes as f64 / 1e6),
@@ -296,19 +296,19 @@ pub(super) fn setup_page(
             }
             ui.end_row();
 
-            ui.label("Lossless audio layer (FLAC)");
+            ui.label(t("Lossless audio layer (FLAC)"));
             ui.label(flac_mb.map_or_else(
                 || "None".into(),
                 |mb| format!("≈ {mb:.1} MB (estimate)"),
             ));
             ui.end_row();
 
-            ui.label("Kit assets on disk");
+            ui.label(t("Kit assets on disk"));
             ui.label(format_mb(mem.kit_disk_bytes));
             ui.end_row();
 
             if let Some(mp4) = mp4_mb {
-                ui.label("Estimated total project size");
+                ui.label(t("Estimated total project size"));
                 ui.strong(format!("≈ {:.1} MB", mp4 + flac_mb.unwrap_or(0.0) + kit_mb));
                 ui.end_row();
             }
@@ -351,7 +351,7 @@ pub(super) fn setup_page(
         ui,
         "Repeatable Creator FFmpeg still-preview timing at fixed 200 ms source intervals. Separate from Wallpaper Engine runtime FPS.",
     );
-    if ui.button("Run preview benchmark").clicked() {
+    if ui.button(t("Run preview benchmark")).clicked() {
         let active_effects: Vec<String> = effects
             .iter()
             .filter(|e| e.score > 0.0)
@@ -372,7 +372,7 @@ pub(super) fn setup_page(
     // 14.08 Compatibility checker
     ui.separator();
     section(ui, "Compatibility checker");
-    if ui.button("Check encoders & filters").clicked() {
+    if ui.button(t("Check encoders & filters")).clicked() {
         pending_action = Some(SetupAction::CheckMedia);
     }
     if let Some(err) = &setup.perf.media_check_error {
@@ -402,7 +402,7 @@ pub(super) fn setup_page(
         }
     }
     if errors.is_empty() && warnings.is_empty() {
-        ui.colored_label(pal().accent, "No fatal errors or warnings detected.");
+        ui.colored_label(pal().accent, t("No fatal errors or warnings detected."));
     }
     for error in &errors {
         ui.colored_label(pal().danger, format!("Error: {error}"));
@@ -411,7 +411,7 @@ pub(super) fn setup_page(
         ui.colored_label(pal().warning, format!("Note: {warning}"));
     }
     if !warnings.is_empty() && setup.options.device != Device::Cpu
-        && ui.small_button("Switch to CPU encoding").clicked() {
+        && ui.small_button(t("Switch to CPU encoding")).clicked() {
             setup.options.device = Device::Cpu;
         }
     setup.perf.analysis = Some(analysis);
@@ -429,10 +429,10 @@ impl Creator {
         let mut close = false;
         let mut start_relink = false;
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Back").clicked() {
+            if ui.button(t("Back")).clicked() {
                 close = true;
             }
-            if ui.button("Re-scan project").clicked() {
+            if ui.button(t("Re-scan project")).clicked() {
                 tools.refresh();
             }
         });
@@ -447,12 +447,12 @@ impl Creator {
         card(ui, |ui| {
             section(ui, "Compatibility checker");
             if tools.compatibility.errors.is_empty() {
-                ui.colored_label(pal().accent, "No fatal project errors found.");
+                ui.colored_label(pal().accent, t("No fatal project errors found."));
             } else {
                 for err in &tools.compatibility.errors {
                     ui.colored_label(pal().danger, format!("Error: {err}"));
                 }
-                if ui.button("Relink missing assets…").clicked() {
+                if ui.button(t("Relink missing assets…")).clicked() {
                     start_relink = true;
                 }
             }
@@ -482,11 +482,11 @@ impl Creator {
                 Ok(plan) if plan.limited => {
                     ui.colored_label(
                         pal().warning,
-                        "Automatic cleanup is paused for this project because it contains scripts, packed .tex files, linked paths, or unverified dynamic references.",
+                        t("Automatic cleanup is paused for this project because it contains scripts, packed .tex files, linked paths, or unverified dynamic references."),
                     );
                 }
                 Ok(plan) if plan.files.is_empty() => {
-                    ui.colored_label(pal().accent, "No safe unused texture candidates found.");
+                    ui.colored_label(pal().accent, t("No safe unused texture candidates found."));
                 }
                 Ok(plan) => {
                     ui.strong(format!(
@@ -499,12 +499,12 @@ impl Creator {
                     }
                     ui.checkbox(
                         &mut tools.confirm_cleanup,
-                        "Confirm removing these files in a new staged copy (original stays untouched)",
+                        t("Confirm removing these files in a new staged copy (original stays untouched)"),
                     );
                     if ui
                         .add_enabled(
                             tools.confirm_cleanup,
-                            egui::Button::new("Create cleaned copy…"),
+                            egui::Button::new(t("Create cleaned copy…")),
                         )
                         .clicked()
                         && let Some(dest) = FileDialog::new()

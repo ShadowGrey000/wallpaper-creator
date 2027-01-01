@@ -41,7 +41,7 @@ impl History {
                 ui.label(&self.status);
             }
             if self.points.is_empty() {
-                ui.label("No recovery points found.");
+                ui.label(t("No recovery points found."));
             }
             ScrollArea::vertical().max_height(280.).show(ui, |ui| {
                 for (index, point) in self.points.iter().enumerate() {
@@ -59,26 +59,26 @@ impl History {
             let mut action = None;
             if let Some(point) = self.points.get(self.selected) {
                 if point.legacy {
-                    ui.weak("Legacy recovery point. Added files still present will cause a conflict because their original contents weren’t recorded.");
+                    ui.weak(t("Legacy recovery point. Added files still present will cause a conflict because their original contents weren’t recorded."));
                 }
                 ScrollArea::vertical().id_salt("recovery-diff").max_height(200.).show(ui, |ui| {
                     for (path, kind) in &point.files {
                         ui.label(format!("{kind} · {}", path.display()));
                     }
                 });
-                if ui.button("Restore these files").clicked() {
+                if ui.button(t("Restore these files")).clicked() {
                     action = Some(point.path.clone());
                 }
             }
             if let Some(undo) = &self.undo
-                && ui.button("Undo last restore").clicked() {
+                && ui.button(t("Undo last restore")).clicked() {
                 action = Some(undo.clone());
             }
             if let Some(backup) = action
                 && let Err(error) = self.restore(&backup) {
                 self.status = format!("{error:#}");
             }
-            close = ui.button("Close").clicked();
+            close = ui.button(t("Close")).clicked();
         });
         close
     }
@@ -190,7 +190,7 @@ impl Bulk {
             let mut apply = false;
             if self.worker.is_some() {
                 ui.spinner();
-                if ui.button("Cancel remaining projects").clicked() {
+                if ui.button(t("Cancel remaining projects")).clicked() {
                     self.cancel.store(true, Ordering::Relaxed);
                 }
             } else {
@@ -223,7 +223,7 @@ impl Bulk {
                                 }
                             });
                             if result.is_err() {
-                                ui.colored_label(pal().danger, "Blocked");
+                                ui.colored_label(pal().danger, t("Blocked"));
                             }
                         }
                     });
@@ -233,7 +233,7 @@ impl Bulk {
                                 plan.as_ref()
                                     .is_ok_and(|plan| plan.files().next().is_some())
                             }),
-                            egui::Button::new("Apply valid updates"),
+                            egui::Button::new(t("Apply valid updates")),
                         )
                         .clicked();
                 }
@@ -245,7 +245,7 @@ impl Bulk {
                             ui.label(format!("{} · {status}", path.display()));
                         }
                     });
-                if ui.button("Close").clicked() {
+                if ui.button(t("Close")).clicked() {
                     self.open = false;
                     self.plans = None;
                 }

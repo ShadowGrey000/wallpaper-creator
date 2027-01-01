@@ -2,7 +2,7 @@
 
 Everything the app can do, in the order you are likely to need it. For a quick overview see the [README](../README.md).
 
-Open **Wallpaper Creator.exe** and drop in a video or select **Choose video**. Review the source details in **Video setup**, then select **Build wallpaper** when ready.
+Open **Wallpaper Creator.exe** and drop in a video or picture, or choose one on the start page. If FFmpeg is missing, **Install FFmpeg** downloads it with winget. Review the source details in **Video setup**, then select **Build wallpaper** when ready.
 
 The app prepares an MP4 for Wallpaper Engine, makes a preview image, builds an editable Scene at the output resolution, and installs the settings kit. Each build gets a new project folder.
 
@@ -12,11 +12,18 @@ The start page shows every look in the **presets** folder. Pick one, then drop a
 
 A look tints your video and draws its accents on top. **Color strength over the video** sets how strong the tint is: 0 shows the plain video, 1 replaces it with the look's own background. Find it in **Edit wallpaper settings**, or later in Wallpaper Engine's property panel. VINTAGE recolors the video in warm tones instead of tinting it.
 
-## Keyboard shortcuts and themes
+## Start from a picture
+
+Drop a PNG, JPG, WebP, BMP or GIF. Choose **Slow zoom**, **Gentle drift**, **Zoom and drift** or **Still**, how strong the motion is and how long one loop lasts. The app makes a seamless clip from it, so weather, widgets, effects and mouse parallax all work on top. An animated GIF plays as a video.
+
+**Upscale with AI first** doubles the size of a small picture, up to 4K. See [AI tools](#ai-tools).
+
+## Keyboard shortcuts, themes and language
 
 - **Ctrl+O** opens a video, **Ctrl+S** saves the settings page, **Ctrl+Z** and **Ctrl+Y** undo and redo in the visual editor.
 - **Ctrl+Plus**, **Ctrl+Minus** and **Ctrl+0** change the size of the interface.
 - The **Theme** menu has Midnight, Resonant, Aurora, Graphite and Daylight. Your choice is remembered.
+- **Help** has the language choice. Most of the app is available in Arabic. Encoder terms, Workshop preparation, library recovery and most effect names stay in English, and the layout stays left to right.
 - You can also drop videos or a project folder on the window, or on the app's icon. Several videos open **Batch**.
 
 ## Reuse the same creation settings
@@ -78,6 +85,35 @@ Categories are `love`, `sadness`, `dark`, `nature`, `motivation`, `wisdom`, `phi
 
 **Every new build includes the entire library, including your imports.** Collection and language filters only control what is shown. Keep private text out of kits you plan to share. Use **Update selected preset** to save playback choices. Saved full kit copies include their own quote data. Existing wallpapers retain their original library until rebuilt. Keep `QUOTE-CREDITS.txt` with exports.
 
+## Several videos, lyrics and depth
+
+Build or open a project, then select **Videos, lyrics and depth** on the start page. Close the project in Wallpaper Editor first, and reload the wallpaper after saving.
+
+- **Several videos** adds up to five videos or pictures that crossfade with the main one. **By time of day** starts each one at the time you set, such as 07:00 and 19:30. **In turn** changes after the number of minutes you choose. They play without sound and fill the size of the main video. Each one adds to the project's size and to the work your graphics card does.
+- **Synced lyrics** takes `.lrc` files you have. When a player that Windows recognizes plays one of these songs, its lines appear on the wallpaper in time. Turn on media integration in Wallpaper Engine for this. The app never downloads lyrics. They usually belong to someone, so remove them before you publish. The Workshop check warns you about them.
+- **Picture depth** finds which parts of the picture are near and moves them more than the far ones as you move the mouse. It suits still pictures. In a moving video the depth doesn't follow the motion. It needs the depth tool described under [AI tools](#ai-tools).
+
+Feature updates keep these layers.
+
+## Live weather
+
+Select **Weather** at the top, find your city and select **Turn on live weather**. Rain, snow, wind, fog and lightning on your active wallpapers then follow the real weather. This works with wallpapers made by this app that have the weather settings.
+
+A small helper stays in the notification area and checks every 15 minutes, also while the app is closed. Select its icon to update now or turn it off. **Start with Windows** brings it back after a restart. Turning it off puts your own weather settings back on the wallpapers shown at that moment.
+
+## Animate with keyframes
+
+Open **Visual editor** from the wallpaper settings and select the title, clock, date or flip clock. Move the playhead, set the position, opacity or scale, and add a key. **Hold**, **Linear** and **Ease in-out** set how the values change between keys. **Loop** repeats the animation.
+
+Saving attaches the keyframes to the wallpaper, and the animation starts when the wallpaper loads. Deleting the keys and saving again brings back the normal widget. Batch builds don't carry keyframes over. **Export SceneScript** writes them as separate files for your own scenes, and **Export Web…** makes a standalone web clock.
+
+## AI tools
+
+Both tools are optional, run on your PC, and are downloaded once when you first ask for them. **Remove download** deletes them again.
+
+- **Upscaling** (about 46 MB) doubles the size of small videos and pictures, up to 4K. Find it under **Video setup → Picture**, or when you drop a picture. **Fast** suits videos and art. **Detailed** suits photos and is much slower. It needs a graphics card with Vulkan. Your own file stays as it is.
+- **Picture depth** (about 147 MB) is used by **Videos, lyrics and depth**.
+
 ## Video setup
 
 - **Native video** copies the original compressed video into an MP4, preserving its resolution, frame timing and bit depth. It works with H.264, HEVC and AV1 footage with even dimensions, square pixels and no rotation. You can still change audio and thumbnails. Switching to Native bypasses picture adjustments and trim.
@@ -89,7 +125,7 @@ Categories are `love`, `sadness`, `dark`, `nature`, `motivation`, `wisdom`, `phi
 - **Color** converts the actual video to Rec. 709, sRGB, Rec. 601 NTSC or PAL, Display P3 or Rec. 2020 SDR using FFmpeg zscale. Tagged PQ and HLG sources use HDR-to-SDR tone mapping on explicit conversion. Leave the space on Same as source to avoid this conversion. Missing SDR information defaults to Rec. 709 during conversion. **Data levels** converts between limited and full range. Auto keeps the source range.
 - **Color space tag** overrides the primaries and matrix. **Gamma tag** overrides the transfer characteristic. These metadata controls leave the pixel values alone. Keep both on Match output unless correcting metadata. The preview is for checking composition and adjustments, and does not simulate the target display's color management.
 - **Dimensions and timing** lets you keep the native resolution and frame rate while applying filters. Use 1.5×, 2×, 3× or 4× for a scale relative to each dropped clip. Pick 720p, 1080p, 1440p, 4K or custom dimensions for a fixed output with fit, crop or stretch. Use even dimensions from 16 to 8192 pixels. Use **Swap width and height** for vertical output. **High precision scaling** enables accurate rounding and full chroma interpolation. Frame rate and trim times are independent.
-- **Scaling filter** offers Lanczos for crisp edges, spline for smoother results, bicubic for general use, bilinear for speed, area for downscaling and nearest neighbor for pixel art. Upscaling uses FFmpeg resampling. A creation preset remembers the scaling choice. If a relative scale exceeds the size limit on a later drop, the app keeps native resolution and displays a notice.
+- **Scaling filter** offers Lanczos for crisp edges, spline for smoother results, bicubic for general use, bilinear for speed, area for downscaling and nearest neighbor for pixel art. These filters use FFmpeg resampling. For AI upscaling see [AI tools](#ai-tools). A creation preset remembers the scaling choice. If a relative scale exceeds the size limit on a later drop, the app keeps native resolution and displays a notice.
 - **Picture** offers Crisp, Clean and Animation starting points, contrast-adaptive sharpening, unsharp mask, denoising, debanding and deinterlacing. **Detail level** softens fine texture below zero and boosts local contrast above zero. Picture presets keep brightness, contrast and saturation from the Color section.
 - **Compare details** shows a center crop at the selected time before compression. The left side uses bicubic scaling without picture enhancements. The right side uses your settings. Video-frame and GIF thumbnails include picture adjustments. Custom images stay independent.
 - **Audio** lets you select a source track, mute audio, set AAC bitrate, sample rate and channel layout, or keep an original AAC track when building without trim.
@@ -120,7 +156,7 @@ Choose a separate export location with **Change folder**. Use **Add to editor** 
 
 Open **Edit settings for the next video** before choosing a video to set up the next build. After a build, the same panel edits the finished project. **Open existing project** brings back a Scene previously created with this app.
 
-Search across the controls or select a category. Number settings accept a slider or exact typed value, and color settings accept a color picker or hex value. Every kit setting is visible in the editor, including controls for effects that are currently disabled.
+**Simple** shows the settings people use most. Choose **All settings** for the rest. Search across all the controls or select a category. Number settings accept a slider or exact typed value, and color settings accept a color picker or hex value. Every kit setting is visible under **All settings**, including controls for effects that are currently disabled.
 
 Under **Audio**, set **Volume (%)** from 0 to 100 and use **Mute** to silence playback while keeping your volume setting. The CONTROL Resonant 1 kit saves both settings with the preset. When you build, Creator makes a looping stereo FLAC sound layer from the selected track and keeps the video texture silent. The prepared MP4 retains its audio. This adds a sound file to the project. Videos without audio and builds using **Video setup → Audio → Mute** omit the sound layer and its controls.
 
@@ -160,9 +196,29 @@ The analog clock, circular clock, world clocks, Pomodoro, countdown, progress di
 - Add events under **Local calendar events** in an existing project's settings. Enter `YYYY-MM-DD | Label | #RRGGBB` for a dated event and `MM-DD | Label | #RRGGBB` for an annual event. Separate entries with semicolons. February 29 recurrences appear only in leap years. Open the calendar from the date and click a day to see up to five entries and a count of the remainder. The grid shows colors for the first two events.
 - Event rows stay in the local project's settings. Creator omits them from presets, new exports, and copies sent to the editor. Use a copy with empty event rows when sharing a project. Clear the event field to remove the rows from the local project.
 
+## Help, updates and bug reports
+
+Under **Help**:
+
+- **Check for updates** asks GitHub for the newest version. **Check when the app starts** is off until you turn it on. The app never installs an update by itself.
+- **Copy diagnostics** copies the app, Windows and FFmpeg versions, the working encoders and recent errors. File names can appear in it, so read it before you share it.
+- **Open log folder** shows the log in `%LOCALAPPDATA%\Wallpaper Creator\logs`. It records errors and crashes, and stays on your PC.
+
+## What goes online
+
+Nothing goes online until you start or turn on one of these. None of them sends your files or anything about you. As with any website, the service sees your IP address.
+
+| Feature | Contacts | Sends |
+| --- | --- | --- |
+| Install FFmpeg | winget | The package name |
+| Update library (quotes) | Hugging Face, GitHub | Nothing |
+| AI tools | GitHub, Hugging Face | Nothing. Each download is checked against a fixed SHA-256 hash |
+| Live weather | Open-Meteo | The city name you search for, then coordinates rounded to about 1 km |
+| Check for updates | GitHub | Nothing |
+
 ## Requirements
 
-Windows and FFmpeg and ffprobe beside the executable or on PATH. Wallpaper Creator runs without .NET or Node.js. CPU encoding requires `libx264` for H.264, `libx265` for HEVC, or `libsvtav1` for AV1. Hardware encoding requires the corresponding FFmpeg encoder and a supported GPU and driver. Keep the **presets** folder next to **Wallpaper Creator.exe**.
+Windows and FFmpeg and ffprobe beside the executable or on PATH. Wallpaper Creator runs without .NET or Node.js. CPU encoding requires `libx264` for H.264, `libx265` for HEVC, or `libsvtav1` for AV1. Hardware encoding requires the corresponding FFmpeg encoder and a supported GPU and driver. Keep the **presets** folder next to **Wallpaper Creator.exe**. Its `shared` folder holds the Arabic fonts that every look uses, so keep that too.
 
 Video preparation and project creation run locally. For Scene texture compatibility, the prepared MP4 must be smaller than 2 GB.
 
@@ -175,3 +231,16 @@ Video preparation and project creation run locally. For Scene texture compatibil
 ```
 
 `request.json` is optional and can hold `profile` (`control` or `clean`), `video` (encoding options) and `settings` (wallpaper properties). Settings in the request win over the preset's values.
+
+With a picture instead of a video, `picture` sets the motion: `{"picture": {"motion": "zoom", "strength": 8, "seconds": 20}}`. `motion` is `zoom`, `drift`, `both` or `still`.
+
+More commands for finished projects:
+
+```
+"Wallpaper Creator.exe" --set-videos project.json 07:00 night.mp4 19:30
+"Wallpaper Creator.exe" --set-lyrics project.json song.lrc
+"Wallpaper Creator.exe" --set-depth project.json
+"Wallpaper Creator.exe" --upscale small.mp4
+```
+
+In `--set-videos`, the first time belongs to the main video. Leave out the videos or lyrics to remove them, and add `off` to remove depth.

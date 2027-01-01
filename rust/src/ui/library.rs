@@ -165,10 +165,10 @@ impl Creator {
             panel.versions = None;
         }
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Back").clicked() {
+            if ui.button(t("Back")).clicked() {
                 panel.open = false;
             }
-            if ui.button("Add folder…").clicked()
+            if ui.button(t("Add folder…")).clicked()
                 && let Some(path) = FileDialog::new()
                     .set_title("Choose a project library folder")
                     .pick_folder()
@@ -183,7 +183,7 @@ impl Creator {
                     Err(err) => error = Some(err),
                 }
             }
-            if ui.button("Refresh").clicked() {
+            if ui.button(t("Refresh")).clicked() {
                 panel.refresh(ctx);
             }
             if panel.scan.is_some() {
@@ -197,7 +197,7 @@ impl Creator {
             let mut remove = false;
             ui.horizontal_wrapped(|ui| {
                 ui.weak(shown(&root));
-                remove = ui.small_button("Remove from library").clicked();
+                remove = ui.small_button(t("Remove from library")).clicked();
             });
             if remove {
                 match panel.edit(|db| {
@@ -234,10 +234,10 @@ impl Creator {
         ui.horizontal_wrapped(|ui| {
             ui.add(
                 theme::field(&mut panel.query)
-                    .hint_text("Search title, tags, kit version or collection"),
+                    .hint_text(t("Search title, tags, kit version or collection")),
             );
-            ui.checkbox(&mut panel.favorites, "Favorites");
-            ui.checkbox(&mut panel.recent, "Recent");
+            ui.checkbox(&mut panel.favorites, t("Favorites"));
+            ui.checkbox(&mut panel.recent, t("Recent"));
             ComboBox::from_id_salt("library-collection")
                 .selected_text(if panel.collection.is_empty() {
                     "All collections"
@@ -245,17 +245,17 @@ impl Creator {
                     &panel.collection
                 })
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut panel.collection, String::new(), "All collections");
+                    ui.selectable_value(&mut panel.collection, String::new(), t("All collections"));
                     for name in panel.db.collections.keys() {
                         ui.selectable_value(&mut panel.collection, name.clone(), name);
                     }
                 });
             ui.add(
                 theme::field(&mut panel.collection_name)
-                    .hint_text("New collection")
+                    .hint_text(t("New collection"))
                     .desired_width(140.),
             );
-            if ui.button("Create collection").clicked() {
+            if ui.button(t("Create collection")).clicked() {
                 let name = panel.collection_name.trim().to_owned();
                 if !name.is_empty() {
                     match panel.edit(|db| {
@@ -275,34 +275,34 @@ impl Creator {
             ui.separator();
             ui.horizontal_wrapped(|ui| {
                 ui.strong(&title);
-                if ui.button("Open project").clicked() {
+                if ui.button(t("Open project")).clicked() {
                     action = Some((path.clone(), Action::Open));
                 }
-                if ui.button("Open folder").clicked() {
+                if ui.button(t("Open folder")).clicked() {
                     action = Some((path.clone(), Action::Folder));
                 }
-                if ui.button("Duplicate…").clicked() {
+                if ui.button(t("Duplicate…")).clicked() {
                     action = Some((path.clone(), Action::Duplicate));
                 }
-                if ui.button("Version history…").clicked() {
+                if ui.button(t("Version history…")).clicked() {
                     match recovery::History::open(path.clone()) {
                         Ok(versions) => panel.versions = Some(versions),
                         Err(err) => error = Some(err),
                     }
                 }
-                if ui.button("Relink assets…").clicked() {
+                if ui.button(t("Relink assets…")).clicked() {
                     action = Some((path.clone(), Action::Relink));
                 }
-                if ui.button("Diagnostics & cleanup…").clicked() {
+                if ui.button(t("Diagnostics & cleanup…")).clicked() {
                     action = Some((path.clone(), Action::Diagnostics(title.clone())));
                 }
                 let mut favorite = panel.db.favorite(&path);
-                if ui.checkbox(&mut favorite, "Favorite").changed()
+                if ui.checkbox(&mut favorite, t("Favorite")).changed()
                     && let Err(err) = panel.edit(|db| db.set_favorite(path.clone(), favorite))
                 {
                     error = Some(err);
                 }
-                ui.menu_button("Collections", |ui| {
+                ui.menu_button(t("Collections"), |ui| {
                     for (name, members) in panel.db.collections.clone() {
                         let mut member = members.contains(&path);
                         if ui.checkbox(&mut member, &name).changed()
@@ -319,7 +319,7 @@ impl Creator {
                         }
                     }
                     if panel.db.collections.is_empty() {
-                        ui.weak("Create a collection to add this project.");
+                        ui.weak(t("Create a collection to add this project."));
                     }
                 });
             });
@@ -344,7 +344,7 @@ impl Creator {
                     Err(err) => error = Some(err),
                 }
             }
-            if !panel.bulk.selected.is_empty() && ui.button("Clear update selection").clicked() {
+            if !panel.bulk.selected.is_empty() && ui.button(t("Clear update selection")).clicked() {
                 panel.bulk.selected.clear();
             }
         });
@@ -378,7 +378,7 @@ impl Creator {
                         let mut checked = panel.bulk.selected.contains(&row.path);
                         if ui
                             .checkbox(&mut checked, "")
-                            .on_hover_text("Select for bulk feature update")
+                            .on_hover_text(tip("Select for bulk feature update"))
                             .changed()
                         {
                             if checked {
@@ -471,13 +471,13 @@ impl Creator {
     fn repair_ui(&mut self, ui: &mut Ui, mut repair: Repair) {
         ui.heading("Relink missing assets");
         ui.weak(repair.project.display().to_string());
-        if ui.button("Cancel").clicked() {
+        if ui.button(t("Cancel")).clicked() {
             return;
         }
         let mut refresh = false;
         if let Some(history) = self.library.undo.get_mut(&repair.project)
             && let Some(undo) = history.last_mut()
-            && ui.button("Undo last relink").clicked()
+            && ui.button(t("Undo last relink")).clicked()
         {
             match undo.rollback() {
                 Ok(()) => {
@@ -489,7 +489,7 @@ impl Creator {
             }
         }
         if !repair.missing.is_empty()
-            && ui.button("Search a folder for replacements…").clicked()
+            && ui.button(t("Search a folder for replacements…")).clicked()
             && let Some(root) = FileDialog::new()
                 .set_title("Search for replacement assets")
                 .pick_folder()
@@ -519,7 +519,7 @@ impl Creator {
             }
         }
         if repair.missing.is_empty() {
-            ui.label("No missing project-relative assets found.");
+            ui.label(t("No missing project-relative assets found."));
         }
         for missing in &repair.missing {
             ui.separator();
@@ -552,7 +552,7 @@ impl Creator {
                     }
                 }
             }
-            if ui.small_button("Choose replacement…").clicked()
+            if ui.small_button(t("Choose replacement…")).clicked()
                 && let Some(source) = FileDialog::new()
                     .set_title("Choose replacement asset")
                     .pick_file()
@@ -566,7 +566,7 @@ impl Creator {
             }
             if let Some(choice) = repair.choices.get(&missing.asset) {
                 ui.label(format!("{} → {}", choice.source.display(), missing.asset));
-                if ui.small_button("Clear selection").clicked() {
+                if ui.small_button(t("Clear selection")).clicked() {
                     repair.choices.remove(&missing.asset);
                 }
             }

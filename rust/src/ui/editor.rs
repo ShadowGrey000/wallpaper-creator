@@ -428,7 +428,7 @@ pub struct EditorSnapshot {
     pub copies: BTreeMap<i64, Value>,
     pub locks: BTreeMap<i64, bool>,
     pub visibilities: BTreeMap<i64, bool>,
-    pub keyframes: crate::advanced::keyframes::KeyframeTimeline,
+    pub keyframes: crate::keyframes::KeyframeTimeline,
 }
 
 #[derive(Clone, Debug)]
@@ -1027,7 +1027,7 @@ pub struct VisualEditor {
     pub selected_widget: EditableWidget,
     pub selected_layer: Option<usize>,
     pub layer_order_dirty: bool,
-    pub keyframes: crate::advanced::keyframes::KeyframeTimeline,
+    pub keyframes: crate::keyframes::KeyframeTimeline,
     pub keyframe_playhead_secs: f64,
     pub timeline_ui: timeline::TimelineUiState,
     project_dir: Option<PathBuf>,
@@ -1080,7 +1080,7 @@ impl VisualEditor {
             .map(Path::to_path_buf);
         let keyframes = project_dir
             .as_deref()
-            .map(crate::advanced::keyframes::KeyframeTimeline::load_from_project)
+            .map(crate::keyframes::KeyframeTimeline::load_from_project)
             .transpose();
         let keyframe_error = keyframes.as_ref().err().map(|error| {
             (format!("Saved keyframes could not be read: {error:#}"), true)
@@ -1110,6 +1110,12 @@ impl VisualEditor {
             next_id,
             drag_start: None,
         }
+    }
+
+    /// Continues the animation of a wallpaper that hasn't been built yet.
+    pub fn load_keyframes(&mut self, keyframes: crate::keyframes::KeyframeTimeline) {
+        self.timeline_ui = timeline::TimelineUiState::opened(!keyframes.is_empty(), None);
+        self.keyframes = keyframes;
     }
 
     fn snapshot(&self, values: &Values) -> EditorSnapshot {
@@ -1150,7 +1156,7 @@ impl VisualEditor {
         target: &str,
         time_secs: f64,
         value: f64,
-        interpolation: crate::advanced::keyframes::Interpolation,
+        interpolation: crate::keyframes::Interpolation,
     ) {
         let before = self.snapshot(values);
         self.keyframes
@@ -1165,7 +1171,7 @@ impl VisualEditor {
         target: &str,
         time_secs: f64,
         value: f64,
-        interpolation: crate::advanced::keyframes::Interpolation,
+        interpolation: crate::keyframes::Interpolation,
     ) {
         let before = self.snapshot(values);
         self.keyframes
@@ -1181,7 +1187,7 @@ impl VisualEditor {
         time_secs: f64,
         x: f64,
         y: f64,
-        interpolation: crate::advanced::keyframes::Interpolation,
+        interpolation: crate::keyframes::Interpolation,
     ) {
         let before = self.snapshot(values);
         self.keyframes
@@ -1194,7 +1200,7 @@ impl VisualEditor {
         &mut self,
         values: &Values,
         target: &str,
-        kind: crate::advanced::keyframes::TrackKind,
+        kind: crate::keyframes::TrackKind,
         index: usize,
         new_time_secs: f64,
         new_scalar_or_x: Option<f64>,
@@ -1220,7 +1226,7 @@ impl VisualEditor {
         &mut self,
         values: &Values,
         target: &str,
-        kind: crate::advanced::keyframes::TrackKind,
+        kind: crate::keyframes::TrackKind,
         index: usize,
     ) -> bool {
         let before = self.snapshot(values);
@@ -1251,9 +1257,7 @@ impl VisualEditor {
                 copies: &self.copies,
             }),
         )?;
-        if let Some(dir) = path.parent() {
-            self.keyframes.save_to_project(dir)?;
-        }
+        project::save_keyframes(path, &self.keyframes)?;
         Ok(updated)
     }
 
@@ -1299,8 +1303,8 @@ impl VisualEditor {
             })
             .flatten();
         if ui
-            .add_enabled(duplicate.is_some(), egui::Button::new("Duplicate layer"))
-            .on_disabled_hover_text("Select an unlocked fog or dust layer in a saved scene.")
+            .add_enabled(duplicate.is_some(), egui::Button::new(t("Duplicate layer")))
+            .on_disabled_hover_text(tip("Select an unlocked fog or dust layer in a saved scene."))
             .clicked()
             && let Some(copy) = duplicate
         {
@@ -1314,7 +1318,7 @@ impl VisualEditor {
             let mut changed = None;
             ui.add_enabled_ui(!locked, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Copy tint");
+                    ui.label(t("Copy tint"));
                     if ui.color_edit_button_rgb(&mut color).changed() {
                         self.copies.get_mut(&id).unwrap()["instanceoverride"]["colorn"] =
                             json!(format!("{} {} {}", color[0], color[1], color[2]));
@@ -1328,7 +1332,7 @@ impl VisualEditor {
                     self.copies.get_mut(&id).unwrap()["instanceoverride"]["alpha"] = json!(opacity);
                     changed = Some(format!("copy-opacity-{id}"));
                 }
-                if ui.button("Remove copy").clicked() {
+                if ui.button(t("Remove copy")).clicked() {
                     self.remove_copy(values, idx);
                 }
             });
@@ -1360,8 +1364,8 @@ impl VisualEditor {
             let redo = key(command | egui::Modifiers::SHIFT, egui::Key::Z) || key(command, egui::Key::Y);
             let undo = key(command, egui::Key::Z);
             if (ui
-                .add_enabled(self.history.can_undo(), egui::Button::new("Undo"))
-                .on_hover_text("Ctrl+Z")
+                .add_enabled(self.history.can_undo(), egui::Button::new(t("Undo")))
+                .on_hover_text(tip("Ctrl+Z"))
                 .clicked()
                 || undo)
                 && let Some(snap) = self.history.undo()
@@ -1369,8 +1373,8 @@ impl VisualEditor {
                 self.restore(values, snap);
             }
             if (ui
-                .add_enabled(self.history.can_redo(), egui::Button::new("Redo"))
-                .on_hover_text("Ctrl+Y")
+                .add_enabled(self.history.can_redo(), egui::Button::new(t("Redo")))
+                .on_hover_text(tip("Ctrl+Y"))
                 .clicked()
                 || redo)
                 && let Some(snap) = self.history.redo()
@@ -1378,14 +1382,14 @@ impl VisualEditor {
                 self.restore(values, snap);
             }
             ui.separator();
-            ui.label("Zoom");
+            ui.label(t("Zoom"));
             for (label, z) in [("Fit", 1.0), ("75%", 0.75), ("50%", 0.5)] {
                 ui.selectable_value(&mut self.zoom, z, label);
             }
             ui.separator();
-            ui.selectable_value(&mut self.compare.view_mode, CompareView::Split, "Split");
-            ui.selectable_value(&mut self.compare.view_mode, CompareView::Before, "Before");
-            ui.selectable_value(&mut self.compare.view_mode, CompareView::After, "After");
+            ui.selectable_value(&mut self.compare.view_mode, CompareView::Split, t("Split"));
+            ui.selectable_value(&mut self.compare.view_mode, CompareView::Before, t("Before"));
+            ui.selectable_value(&mut self.compare.view_mode, CompareView::After, t("After"));
         });
 
         let unavailable = BeforeAfter::unavailable_effects(values);
@@ -1432,7 +1436,7 @@ impl VisualEditor {
                                 ui.horizontal(|ui| {
                                     if ui
                                         .checkbox(&mut vis, "")
-                                        .on_hover_text("Toggle visibility")
+                                        .on_hover_text(tip("Toggle visibility"))
                                         .changed()
                                     {
                                         let before = self.snapshot(values);
@@ -1454,20 +1458,20 @@ impl VisualEditor {
                                         ui.spacing_mut().button_padding.x = 6.;
                                         if ui
                                             .add_enabled(idx + 1 < len, egui::Button::new("↓").small())
-                                            .on_hover_text("Move down")
+                                            .on_hover_text(tip("Move down"))
                                             .clicked()
                                         {
                                             pending_move = Some((idx, idx + 1));
                                         }
                                         if ui
                                             .add_enabled(idx > 1, egui::Button::new("↑").small())
-                                            .on_hover_text("Move up")
+                                            .on_hover_text(tip("Move up"))
                                             .clicked()
                                         {
                                             pending_move = Some((idx, idx - 1));
                                         }
                                         if ui
-                                            .add(egui::Button::new(if locked { "🔒" } else { "🔓" }).small().frame(locked))
+                                            .add(egui::Button::new(t(if locked { "🔒" } else { "🔓" })).small().frame(locked))
                                             .on_hover_text(if locked { "Unlock layer" } else { "Lock layer" })
                                             .clicked()
                                         {
@@ -1756,7 +1760,7 @@ impl VisualEditor {
                     }
                     if let Some(video) = video_path {
                         let first = self.compare.generation == 0;
-                        if ui.button("Refresh frame").clicked() || changed || first {
+                        if ui.button(t("Refresh frame")).clicked() || changed || first {
                             let lut = (values.get("resonant_lut_enabled") == Some(&json!(true)))
                                 .then(|| Lut3d::load(&self.lut_root).ok())
                                 .flatten();
@@ -1784,7 +1788,7 @@ impl VisualEditor {
                             EditableWidget::Date,
                             EditableWidget::FlipClock,
                         ] {
-                            ui.selectable_value(&mut self.selected_widget, w, w.label());
+                            ui.selectable_value(&mut self.selected_widget, w, t(w.label()));
                         }
                     });
                     ui.separator();
@@ -1829,7 +1833,7 @@ impl VisualEditor {
                             changed_cid = Some(ks);
                         }
                     }
-                    ui.checkbox(&mut self.constrain_aspect, "Constrain aspect ratio");
+                    ui.checkbox(&mut self.constrain_aspect, t("Constrain aspect ratio"));
                     if let Some(cid) = changed_cid {
                         let after = self.snapshot(values);
                         self.history.record("Edit widget", Some(cid), before, after);
@@ -2108,7 +2112,7 @@ mod tests {
 
     #[test]
     fn keyframe_editor_undo_drag_delete_and_save_reopen_round_trip() -> Result<()> {
-        use crate::advanced::keyframes::{Interpolation, TrackKind};
+        use crate::keyframes::{Interpolation, TrackKind};
 
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../presets/control-resonant-1");
         let kit = Kit::load(root)?;
@@ -2120,7 +2124,7 @@ mod tests {
         let mut values = built.settings(&kit)?;
         let mut editor = VisualEditor::new(Some(&path), &kit, [1920.0, 1080.0], 10.0);
 
-        // 17.11 required test: opacity 0 at 0s, 1 at 2s -> linear reaches 0.5 at 1s.
+        // Opacity 0 at 0s, 1 at 2s -> linear reaches 0.5 at 1s.
         editor.set_opacity_keyframe(&values, "clock", 0.0, 0.0, Interpolation::Linear);
         editor.set_opacity_keyframe(&values, "clock", 2.0, 1.0, Interpolation::Linear);
         assert!((editor.keyframes.evaluate("clock", 1.0).opacity.unwrap() - 0.5).abs() < 1e-9);
